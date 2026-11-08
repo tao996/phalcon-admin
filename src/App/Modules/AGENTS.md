@@ -1,6 +1,6 @@
 # AGENTS.md — App\Modules 模块开发约定
 
-本文件约束 `src/App/Modules/{demo,tao,yihe,worksheet}` 下**模型 / 控制器 / 视图**的写法，
+本文件约束 `src/App/Modules/{demo,tao,yihe,today}` 下**模型 / 控制器 / 视图**的写法，
 以及**对外接口的基类与鉴权约定（§2.1）**、**接口测试（§6）**。
 **范本：`yihe/Car`**（`Models/Car.php`、`Controllers/CarController.php`、`views/layui/car/{index,edit,add}.phtml`）。
 **数据访问：ORM 优先（见 §5）**；**接口测试见第 6 节**。
@@ -103,8 +103,9 @@ class CarController extends BaseController
 
 - **自定义 action** 只做「基类没提供的能力」，如 `searchAction`（远程搜索，`return $this->success('', $items)`）、`selectAction`（`return []` 渲染弹窗页）、`moveAction`（数据迁移）。
   - 需要写多张表时用 `Transaction::db(fn)` 包起来；
-  - 纯 JSON 小接口（如 `tripAction`）设 `$this->jsonResponse = true;` 后直接返回数组；
-  - 成功一律 `$this->success($msg, $data)`，失败抛 `BusinessException` 或 `$this->error(...)`；
+  - 纯 JSON 小接口（如 `tripAction`）用 `public bool $jsonResponse = true;` 后直接返回数组；
+  - 后台/CRUD action：成功 `$this->success($msg, $data)`，失败抛 `BusinessException` 或 `$this->error(...)`；
+    **对外 JSON 接口例外**：直接返回数组、不手写包壳、错误直接抛 `BusinessException`（见 §2.1.1）。
   - **不要在控制器里写 SQL**（`$this->db->execute()/fetchOne()/fetchAll()`、`INSERT/UPDATE/SELECT` 字面量）：
     读写一律走模型 ORM（`Model::queryBuilder()->…->find()/findFirstModel()/update()`、`new Model()->assign($data)->save()`），
     聚合/多表用「多次查询 + PHP 组装」，详见 §5。
@@ -115,7 +116,8 @@ class CarController extends BaseController
 
 | 声明 | 含义 |
 |---|---|
-| `$openActions = '*'` 或 `['action1','action2']` | **匿名可访问**（App 读接口） |
+| `$openActions = ['action1','action2']` | **匿名可访问**（App 读接口）；新代码必须逐项列出 |
+| `$openActions = '*'` | **新代码禁止**：会走"全开放"特殊分支，`index` 等只读 action 一并公开，且隐式 `disableUpdateActions=true`；历史控制器才可能保留 |
 | **不进** `$openActions` + `$userActions = '*'` | **登录即可**（不需后台节点授权）；未登录由 `rbacInitialize()` 统一拒绝：`{code:303,msg:'您还没有登录'}`（`AppService::echoJsonData()` 内 `exit`） |
 | `$disableUpdateActions = true` | `add/edit/modify/delete` 一律不可访问（对外接口没有后台 CRUD） |
 
@@ -129,7 +131,8 @@ class CarController extends BaseController
       }
   }
   ```
-- 响应签名全项目统一 `success(string $msg, mixed $data = null)` / `error($msg, $code = 500)`。
+- 响应签名 `success(string $msg, mixed $data = null)` / `error($msg, $code = 500)` 供后台/CRUD 使用；
+  对外 JSON 接口按 §2.1.1 直接返回数据、抛异常，不手写这两个方法。
 - JSON body / `?data=jsonbody` 解析、`isLogin()` / `loginUser()` 都由基类提供：
   用 `$this->requestData`，不要自己 `json_decode(getRawBody())`。
 - **取"当前登录用户"要区分两种语义**：`loginUser()` 内部是 `LoginUserHelper::user()`，**未登录时抛 `BusinessException`**，
@@ -140,6 +143,47 @@ class CarController extends BaseController
 
 范本：`worksheet/WorksheetBaseController.php`（继承 `tao\BaseController`：`$openActions`/`$userActions` 声明矩阵 +
 模块专用的包体读取、二进制输出与 CORS；**不覆写** `initialize()` 与响应方法）。
+
+### 2.1.1 对外 JSON 接口：HTTP 200、包壳与异常（强制）
+
+微信小程序 / uni-app / App 的网络层通常只处理 HTTP 200 的响应体；非 2xx 会被当成网络错误，
+客户端拿不到 `{code,msg,data}`。对外 JSON 接口按下面写：
+
+1. **`openActions` 必须逐项列出，禁止 `'*'`**：
+   ```php
+   protected array|string $openActions = ['search', 'detail', 'facets', 'snapshot'];
+   ```
+   `'*'` 会把 `index` 等只读 action 一并匿名开放，并隐式设置 `disableUpdateActions=true`
+   （`add/edit/modify/delete` 靠这个副作用才被拒绝）；依赖隐式副作用既不可读也不安全，
+   新增 action 还会自动变成公开。对外只读控制器必须逐项列。
+2. **HTTP 状态码一律 200**：错误也用 200，靠包体 `code` 区分。
+   不要 `http_response_code(400/404/500)`，不要 `$this->response->setStatusCode(...)`。
+   - 例外：`OPTIONS` 预检 204；客户端主动带 `If-None-Match` 且命中的快照 304（不主动返回）；文件下载。
+3. **action 直接返回数据，父类自动包壳**：
+   ```php
+   public function searchAction(): array
+   {
+       return CatalogService::search($this->request->getQuery());
+   }
+   ```
+   父类 `executeRouteResponseData()` 会输出 `{code:0,msg:'',data}`。
+   对外接口不要再写 `$this->success(...)` / `$this->error(...)`，统一一种写法。
+4. **异常不要 try/catch 吞掉**：参数/业务错误直接抛 `BusinessException`，
+   `Application::handleException()` → `AppErrorResponse::exception()` 统一包 `{code,msg,data}`。
+   `catch (\Throwable $e) { return []; }` 会让接口“成功但空数据”，禁止。
+5. **BusinessException 必须显式给 code**：
+   ```php
+   throw new BusinessException('slug is required', [], 400);
+   throw new BusinessException('source not found', [], 404);
+   ```
+   构造函数是 `(string $message, array $context, int $code)`；不传 code 时 `getCode()=0`，
+   `AppErrorResponse` 会按 500 返回。约定：400 参数、403 权限、404 不存在、409 冲突、500 系统；
+   未登录由基类返回 `{code:303}`。
+6. **纯 JSON 控制器用属性**：`public bool $jsonResponse = true;`，不要在 action 里临时赋值，也不要覆写 `initialize()`。
+7. **控制器子目录用点号 URL**：`Controllers/open/CategoryController` → `/api/m/today/open.category/...`；
+   写成 `open/category` 会按 `OpenController` 解析而 404（Phax `subMultipleModulesRoute` 约定）。
+
+范本：`today/Controllers/open/{Category,Source}Controller.php` + `today/Services/CatalogService.php`。
 
 ### 2.2 服务层 `Services/`
 
@@ -322,6 +366,9 @@ include __DIR__ . '/edit.phtml';
    本地 Laragon / `php -S` 的 8071 是明文 HTTP，排障见模块 README。
 9. 数据访问：服务与控制器都走模型 ORM —— 如无必要不写裸 SQL、不手写时间戳、不用 JOIN（多次查询 + PHP 组装）、
     单条查询返回模型对象；服务命名 `{ModelName}Service`、方法全静态（见 §2.2 / §5）。
+10. 对外 JSON 接口：`openActions` 逐项列出（禁止 `'*'`）；HTTP 一律 200（错误也靠包体 `code`）；
+    action 直接 `return` 数据；错误抛 `BusinessException($msg, [], 400/404)`；不 `try/catch` 吞异常、
+    不手写 `$this->success/$this->error`（见 §2.1.1）。
 
 ## 5. 数据访问：ORM 优先（服务与控制器）
 
