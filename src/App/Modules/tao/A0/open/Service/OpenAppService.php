@@ -52,10 +52,13 @@ class OpenAppService
     public static function getWithAppid(string $appid, bool $must = true): ?array
     {
         $data = self::records();
-        if ($must && !isset($data[$appid])) {
-            throw new BusinessException('没有找到(' . $appid . ')的应用配置');
+        if (!isset($data[$appid])) {
+            if ($must) {
+                throw new BusinessException('没有找到(' . $appid . ')的应用配置');
+            }
+            return null;
         }
-        return (array)$data[$appid] ?? null;
+        return (array)$data[$appid];
     }
 
 
@@ -68,13 +71,13 @@ class OpenAppService
         switch ($kind) {
             case 'mini':
                 return self::isMini($wc['kind']);
-            case 'gzh':
+            case 'gzh': // 公众号
                 return self::isGzh($wc['kind']);
-            case 'dyh':
+            case 'dyh': // 抖音号
                 return $wc['kind'] == 'dyh';
-            case 'fwh':
+            case 'fwh': // 服务号
                 return $wc['kind'] == 'fwh';
-            case 'web':
+            case 'web': // 网页
                 return self::isWeb($wc['kind']);
             case 'work':
                 return self::isWork($wc['kind']);

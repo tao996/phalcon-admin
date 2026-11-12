@@ -2,6 +2,7 @@
 
 namespace App\Modules\tao\A0\open;
 
+use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\BaseController;
 use App\Modules\tao\Data\UserBindPlatform;
 use Phax\Support\Exception\BusinessException;
@@ -23,7 +24,13 @@ class BaseOpenMiniController extends BaseController
         if (empty($appid)) {
             throw new BusinessException('必须指定 appid');
         }
-        // todo 检查 appid 是否合法
+        if (strlen($appid) > 50) {
+            throw new BusinessException('appid 长度不合法');
+        }
+        // 只允许已配置且启用的应用，避免用任意 appid 探测接口
+        if (empty(OpenAppService::getWithAppid($appid, false))) {
+            throw new BusinessException('appid 未配置或已禁用');
+        }
         return $appid;
     }
 

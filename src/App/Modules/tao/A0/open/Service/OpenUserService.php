@@ -117,11 +117,12 @@ class OpenUserService
         $openidRecord->openid = $data['openid'];
         self::bindSubscribe($openidRecord, $data);
 
-        $openidRecord->unionid = $data['unionid'];
+        // 抖音不返回 unionid，这里必须给默认值，否则 NOT NULL 列写入 null 会失败
+        $openidRecord->unionid = $data['unionid'] ?? '';
         $openidRecord->avatar_url = $postUserInfo['avatarUrl'];
         $openidRecord->nickname = $postUserInfo['nickname'];
 
-        if ($unionidRecord) {
+        if ($unionidRecord && !empty($data['unionid'])) {
             $unionidRecord->appid = $appid;
             $unionidRecord->unionid = $data['unionid'];
         }
@@ -144,7 +145,7 @@ class OpenUserService
         $openidRecord->appid = $appid;
         $openidRecord->openid = $data['openid'];
         self::bindSubscribe($openidRecord, $data);
-        $openidRecord->unionid = $data['unionid'];
+        $openidRecord->unionid = $data['unionid'] ?? '';
         $openidRecord->avatar_url = $userInfo['avatarUrl'];
         $openidRecord->nickname = $userInfo['nickname'];
         $openidRecord->session_key = $data['session_key'] ?? '';
@@ -285,6 +286,9 @@ class OpenUserService
     public static function save(array $app, array $data, array $userBaseInfo): array
     {
         MyAssert::mustHasSet($app, ['appid', 'platform', 'kind']);
+        if (empty($data['openid'])) {
+            throw new BusinessException('开放平台未返回 openid，无法登录');
+        }
         $userBind = OpenAppService::newUserBind($app);
         $userInfo = self::postUserInfo($userBaseInfo);
 

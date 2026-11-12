@@ -11,11 +11,16 @@ class Application extends \EasyWeChat\MiniApp\Application
     public function getAccessToken(): AccessTokenInterface
     {
         if (!$this->accessToken) {
+            $sandbox = HttpClient::sandbox($this->config);
             $this->accessToken = new AccessToken(
                 appId: $this->getAccount()->getAppId(),
                 secret: $this->getAccount()->getSecret(),
                 cache: $this->getCache(),
-                httpClient: HttpClient::create(HttpClient::sandbox($this->config)),
+                // token 走 open.douyin.com，不能沿用小程序 API 的 developer.toutiao.com
+                httpClient: \Symfony\Component\HttpClient\HttpClient::create([
+                    'base_uri' => HttpClient::accessTokenBaseUri($sandbox),
+                    'timeout' => 10,
+                ]),
                 stable: false
             );
         }

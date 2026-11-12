@@ -29,17 +29,31 @@ class MiniAppHelper
     public function code2Session(array $app, string $code): array
     {
         MyAssert::mustHasSet($app, ['appid', 'secret', 'kind', 'platform']);
+        if ($code === '') {
+            throw new BusinessException('code 不能为空');
+        }
+        // 抖音 ApplicationHelper 需要 sandbox 判断域名，数据库字段有默认值，这里再兜一层
+        $app += ['sandbox' => 0];
 
         switch ($app['platform']) {
             case UserBindPlatform::PlatformTiktok:
-                $application = TaoAppService::applicationHelper()->getTiktok($app);
-                $response = $application->getClient()
-                    ->postJson('api/apps/v2/jscode2session', [
+                // 注意：不能用 getClient()——它是 AccessTokenAwareClient，会先去换 access_token，
+                // 而换 token 的域名是 open.douyin.com，与小程序 API 域名不同，容易串。
+                // jscode2session 本身也不需要 access_token，这里用普通客户端直连。
+                \App\Modules\tao\sdk\SdkHelper::easyWechat(); // 确保 symfony/http-client 已加载
+                $base = !empty($app['sandbox']) ? 'https://open-sandbox.douyin.com' : 'https://developer.toutiao.com';
+                $client = \Symfony\Component\HttpClient\HttpClient::create([
+                    'base_uri' => $base . '/',
+                    'timeout' => 10,
+                ]);
+                $response = $client->request('POST', 'api/apps/v2/jscode2session', [
+                    'json' => [
                         'appid' => $app['appid'],
                         'secret' => $app['secret'],
-                        'code' => $code
-                    ]);
-                $data =TaoAppService::tiktokHelper()->openAPIResponseResult($response);
+                        'code' => $code,
+                    ],
+                ]);
+                $data = TaoAppService::tiktokHelper()->openAPIResponseResult($response);
                 break;
             case UserBindPlatform::PlatformWechat:
                 $application = TaoAppService::applicationHelper()->getMini($app);
@@ -48,6 +62,14 @@ class MiniAppHelper
             default:
                 throw new BusinessException('code2Session app platform is invalid');
         }
+
+        // 各平台返回字段不一致：抖音没有 unionid，这里统一成固定结构，避免下游取不到键
+        if (empty($data['openid'])) {
+            throw new BusinessException('code2Session 未返回 openid');
+        }
+        $data['unionid'] = (string)($data['unionid'] ?? '');
+        $data['session_key'] = (string)($data['session_key'] ?? '');
+
         return $data;
     }
 

@@ -23,13 +23,17 @@ readonly class ApplicationHelper
 
     private function tiktokSDK(): void
     {
-        static $unload = true;
-        if ($unload) {
-            $unload = false;
-            loader()
-                ->addNamespace('EasyTiktok', SdkHelper::PATH, 'easytiktok/src')
-                ->register();
+        static $registered = false;
+        if ($registered) {
+            return;
         }
+        $registered = true;
+        // easytiktok 不在 tao/sdk 下，而在 A0/open/sdk；
+        // Phalcon 的 addNamespace($name, $dir, $prepend) 第三个参数是 prepend，
+        // 不是子目录，所以这里必须直接给到 easytiktok/src 这一级。
+        loader()
+            ->addNamespace('EasyTiktok', dirname(__DIR__) . '/sdk/easytiktok/src')
+            ->register();
     }
 
     /**
@@ -38,7 +42,9 @@ readonly class ApplicationHelper
     public function getTiktok(array $app): TikTokApplication
     {
         $this->tiktokSDK();
-        MyAssert::mustHasSet($app, ['appid', 'secret', 'sandbox', 'kind']);
+        // sandbox=0 是合法值，不能交给 mustHasSet（它用 empty 判断，"0" 会被当成空）
+        MyAssert::mustHasSet($app, ['appid', 'secret', 'kind']);
+        $sandbox = intval($app['sandbox'] ?? 0);
 
         if (!OpenAppService::isMini($app['kind'])) {
             throw new BusinessException('tiktok mini appid is invalid');
@@ -48,7 +54,7 @@ readonly class ApplicationHelper
             $app = new TikTokApplication([
                 'app_id' => $app['appid'],
                 'secret' => $app['secret'],
-                'sandbox' => $app['sandbox'],
+                'sandbox' => $sandbox,
                 'http' => ['throw' => true]
             ]);
             $app->setCache(TaoAppService::redisCache());
