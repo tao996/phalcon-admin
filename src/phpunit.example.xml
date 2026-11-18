@@ -18,6 +18,10 @@
         <testsuite name="phax - Unit Test">
             <directory>./tests/Unit</directory>
         </testsuite>
+        <!-- Phax Traits 单元测试（AutoSlug 等） -->
+        <testsuite name="traits">
+            <directory>./tests/Traits</directory>
+        </testsuite>
         <testsuite name="test-module">
             <directory>App/Modules/demo/Tests</directory>
         </testsuite>

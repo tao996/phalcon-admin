@@ -62,6 +62,33 @@ class Car extends BaseYiheModel
   **关联表存内部 id**（如 `worksheet_assignment_version.assignment_id` 是 int），`uuid` 只在**接口边界**与
   **文件目录**里出现（范本 `WorksheetAssignmentService::getWithUuid()` / `uuidsByIds()` / `idToUuid()`）。
 
+### 1.1 主键 `id` 与对外标识（强制）
+
+- **模型属性 `id` 的语义固定为数据库主键**：新表必须是 `INT UNSIGNED AUTO_INCREMENT PRIMARY KEY`，
+  模型声明 `public int $id = 0`。不要用 `id` 存 `slug` / `uuid` / 业务编号；
+  对外标识另设字段（`slug` / `uuid` / `uid` / `code` 等）。
+- **内部传递一律用 `id`**：管理员 CRUD（`Controllers/admin/**`）与对应视图
+  （`views/layui/admin/**`）的表格行操作、URL 参数、POST 数据、layui table 的 key，
+  全部使用 `id`：
+  - 例：`prefix + '/edit?id=' + row.id`、`admin.ajax.post({url: prefix + '/delete', data: {id: row.id}})`；
+  - 禁止在后台路由 / 表单里改用 `slug` / `uid` 等对外标识（历史字符串主键表仍传它的 `id`）。
+- **只有对外接口才用其它索引**：`Controllers/open/**`（通常只读）优先用专门的对外标识
+  （`?slug=`、`?uid=` 等）；**没有专门对外标识时才回退用 `id`**。
+- **对外标识一律系统自动生成，禁止手工填写 / 修改**：
+  - 统一用 `Phax\Traits\AutoSlug`（`src/tao996/Phax/Traits/AutoSlug.php`）：模型显式 `use AutoSlug;` 才启用，不要全局套用。
+  - trait 在 `parent::save()` 回填自增 `id` 后生成 `<id>-<随机串>`；随机串用 `random_bytes()`，
+    非敏感 8~12 位 hex、凭据类 16~24 位 hex。`id` 保证唯一，随机后缀保证不可枚举。
+  - 格式可覆盖，避免所有表 slug 同形：在模型里重写 `slugConfig()` 返回
+    `field` / `separator` / `id_position`（前缀/后缀）/ `encoding`（`plain` / `base36` / `hex` / `aes`）
+    / `prefix` / `version` / `random_bytes` / `slug_key`。**编码不是加密**，只有 `aes` 才隐藏 id；
+    密钥优先取模型 `slugConfig()` 的 `slug_key`，未设置才回退全局 `app.slugKey`，轮换时用 `version` 区分。
+  - 后台表单 / 接口不再提供手工填写 slug / uuid / 业务编号的入口；历史值保留不动。
+- **对外查询只走 trait 的 `static::findBySlug($slug)`**：内部固定
+  `WHERE id = :id AND slug = :slug`，命中主键索引并校验后缀；禁止直接 `where('slug', ...)` 或
+  `WHERE id = ? OR slug = ?`。只有该字段的所有查询路径都迁移完，才允许删除它的索引；
+  无法解析的历史标识保留兼容查询与索引。
+- **关联表存内部 `id`，不存对外标识**（与 §1「对外标识与内部主键分离」一致）。
+
 ## 2. 控制器 `Controllers/`
 
 ```php
@@ -109,6 +136,8 @@ class CarController extends BaseController
   - **不要在控制器里写 SQL**（`$this->db->execute()/fetchOne()/fetchAll()`、`INSERT/UPDATE/SELECT` 字面量）：
     读写一律走模型 ORM（`Model::queryBuilder()->…->find()/findFirstModel()/update()`、`new Model()->assign($data)->save()`），
     聚合/多表用「多次查询 + PHP 组装」，详见 §5。
+- **后台自定义 action 传递记录一律用 `id`**（delete / edit / modify / 子页跳转等），
+  对外标识只出现在 `open/**`（见 §1.1）。
 
 ### 2.1 对外接口（App / 小程序）的基类与鉴权约定
 
@@ -308,6 +337,7 @@ admin.table.with({url: prefix})
 - 状态列固定 `{field: 'status', title: '状态', templet: admin.table.switch}`，配合 `addPostSwitch()`；字典列用 `templet` 查模型常量（`Car::MAP_TYPE`）。
 - 关联字段（`_driver_name`）由**控制器**在 `buildIndexResult()` 里补好，视图只展示（`d._driver_name || '-'`）。
 - 额外能力放 `#more-action` 列，事件在 `addRowActions({events})` 的 `switch (d.event)` 中处理；打开子页统一 `admin.iframe.open(prefix + '/move?id=' + id, {title, end: () => admin.iframe.hasRefresh(() => admin.table.reloadData())})`。
+- 表格 `cols` 至少包含 `{field: 'id', ...}`，行操作 / 子页 URL / POST 数据一律用 `data.id`；后台不得改用 `slug` / `uid` 等对外标识（见 §1.1）。
 - 删除前如需业务检查，调后端接口（如 `car/trip`）返回数量，再决定 `confirm` 或引导去迁移页；**真正的校验仍在后端**（`beforeDeleteQuery`）。
 - 新增页面请以规范的 `yihe/site/index.phtml` 为模板。
 
