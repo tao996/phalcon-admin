@@ -1342,7 +1342,7 @@ const admin = {
          * @param {string} name lay-on 绑定的事件名称
          * @param {string} title 打开页面的标题
          * @param {string} url URL
-         * @returns {admin.table}
+         * @returns this
          */
         addLayon: function (name, title, url) {
             const tableId = this._config.id;

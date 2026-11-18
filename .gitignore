@@ -48,7 +48,7 @@ src/routes/web.more.php
 src/tests/Helper/cookies/*
 src/tests/Helper/cookie.txt
 src/tests/bootstrap.test.php
-src/storage/app/*
+src/storage/*
 !src/storage/app/.gitkeep
 src/storage/cache/
 src/storage/cache/session/*

@@ -52,12 +52,16 @@ class BaseController extends BaseRbacController
      * @var string 初始化 model 的类名
      */
     protected string $modelClassName = '';
+    /**
+     * @var string 查询记录时使用的键名
+     */
+    protected string $modelQueryKey = 'id';
 
     public function initialize(): void
     {
         parent::initialize();
         parent::rbacInitialize();
-        if ($this->modelClassName !== '' && class_exists($this->modelClassName)){
+        if ($this->modelClassName !== '' && class_exists($this->modelClassName)) {
             $this->model = new $this->modelClassName;
         }
         $this->afterInitialize();
@@ -242,10 +246,15 @@ class BaseController extends BaseRbacController
     /**
      * 从请求参数 ?id=xxx 获取模型
      */
-    protected function mustGetModel($key = 'id'): void
+    protected function mustGetModel($key = ''): void
     {
-        $id = $this->getRequestQueryInt($key);
-        $this->model = $this->model::mustFindFirst($id);
+        if ($key === '' || $key === 'id' || $this->modelQueryKey === 'id') {
+            $id = $this->getRequestQueryInt($key);
+            $this->model = $this->model::mustFindFirst($id);
+        } else {
+            $key = $this->request->getQuery($this->modelQueryKey);
+            $this->model = $this->model::mustFindFirst([$this->modelQueryKey => $key]);
+        }
     }
 
     /**
@@ -382,7 +391,7 @@ class BaseController extends BaseRbacController
     {
         $this->mustPostMethod();
         $post = $this->getPostData();
-        MyAssert::mustHasSet($post, ['id', 'field'], ['value']);
+        MyAssert::mustHasSet($post, [$this->modelQueryKey, 'field'], ['value']);
         $rules = [
             'id|ID' => 'int',
             'field|字段' => 'require',
@@ -402,7 +411,7 @@ class BaseController extends BaseRbacController
         $this->beforeModifyData($post);
 
 
-        $this->model = ($this->model)::mustFindFirst($post['id']);
+        $this->mustGetModel();
         if ($this->keepOldModel) {
             $this->oldModel = clone $this->model;
         }
@@ -431,7 +440,7 @@ class BaseController extends BaseRbacController
     protected array $allowBatchChangeFields = [];
 
     /**
-     * 批量修改属性
+     * 批量修改属性，只支持 id
      */
     #[RBAC(title: '批量修改属性')]
     public function batchChangeAction(): array
