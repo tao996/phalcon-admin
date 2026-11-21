@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/var/cache/apt \
     # 源码包里不再产出 opcache.so，因此这里绝不能再写 opcache，否则 make install 会报
     # cp: can't stat 'modules/*'  /  make: *** [Makefile:89: install-modules] Error 1
     docker-php-ext-configure gd --with-freetype --with-webp --with-jpeg=/usr/include/ --enable-gd && \
-    docker-php-ext-install gd mysqli pdo pdo_mysql pdo_pgsql pcntl sockets bcmath exif intl posix zip && \
+    docker-php-ext-install gd mysqli pdo pdo_mysql pdo_pgsql pdo_sqlite pcntl sockets bcmath exif intl posix zip && \
     \
     # 3. 通过 PECL 安装常规第三方扩展
     pecl install psr-${PSR_VERSION} && \

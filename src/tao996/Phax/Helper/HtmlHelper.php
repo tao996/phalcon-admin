@@ -102,7 +102,7 @@ class HtmlHelper
 
 
     /**
-     * 获取控制器 Action 所返回的值
+     * 获取控制器 Action 所返回的值（值为转义后的值，如果需要原始值（如数组），请使用 pickRaw 方法）
      * @param string $path
      * @param mixed $default
      * @return mixed
@@ -111,6 +111,11 @@ class HtmlHelper
     {
         $data = $this->get(self::$prefix . '.' . $path, $default);
         return is_string($data) ? htmlspecialchars($data) : $data;
+    }
+
+    public function pickRaw(string $path, mixed $default = ''): mixed
+    {
+        return $this->get(self::$prefix . '.' . $path, $default);
     }
 
 

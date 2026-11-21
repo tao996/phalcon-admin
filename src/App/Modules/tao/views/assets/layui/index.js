@@ -1112,6 +1112,17 @@ const admin = {
             admin.layer.success('重新加载数据成功');
         },
         /**
+         * 更新指定行的数据
+         * https://layui.dev/docs/2/table/#on-tool
+         * @param {Object} dataObj 由 `table.on`, `addRowActions.events` 等回调函数中获取的 `data` 参数
+         * @param {Object} newData 需要更新的属性 `{username: '123',title: 'abc'}`
+         */
+        updateRowData: function (
+            dataObj, newData
+        ) {
+            dataObj.update(newData, true);
+        },
+        /**
          * 表格渲染<pre>
          * lineStyle: 'height: 95px;' 多行樣式
          * </pre>

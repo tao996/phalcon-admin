@@ -145,6 +145,25 @@ class QueryBuilder
     }
 
     /**
+     * 根据目标值与基准值的比较结果，添加整型参数查询条件（相等用 "="，不等用 "!="）。
+     * 适用场景：模型中的具有 bool 性质的字段（如 status）
+     * 注意：无论比较结果是否相等，最终绑定到查询条件中的参数值始终为 $value。
+     *
+     * @param string $name 字段/参数名称
+     * @param mixed $value 待绑定的整型参数值，同时参与基准比较；如果为空，则跳过
+     * @param int $compareValue 用于比较的基准整型值
+     * @return static
+     */
+    public function addEqualityCondition(string $name, mixed $value, int $compareValue): static
+    {
+        if ($value == '' || $value) {
+            $operator = ((int)$value === $compareValue) ? '=' : '!=';
+            $this->parameter->opt($name, $operator, $compareValue, null, \PDO::PARAM_INT);
+        }
+        return $this;
+    }
+
+    /**
      * 不查询列值
      * @param array $columns 不要查询的字段
      * @return $this

@@ -56,4 +56,14 @@ class MyArray
         $rows[$key2] = $temp;
         return $rows;
     }
+
+    /**
+     * 将字符串转为数组
+     * @param string $data
+     * @return array
+     */
+    public static function fromString(string $data):array
+    {
+        return empty($data) ? [] : json_decode($data, true);
+    }
 }

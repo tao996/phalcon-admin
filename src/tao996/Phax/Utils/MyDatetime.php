@@ -161,4 +161,49 @@ class MyDatetime
         }
         return date($format, strtotime($currentMonth));
     }
+
+
+    /**
+     * 将日期时间输入转换为指定时区并格式化输出。
+     *
+     * 支持常见日期时间字符串或 Unix 时间戳（int/numeric），默认转换为 Asia/Shanghai（UTC+8）
+     * 并输出 "Y-m-d H:i" 格式；当输入为空或无法解析时返回指定的兜底字符串。
+     *
+     * @param mixed $value 日期时间字符串、Unix 时间戳或可转换值
+     * @param string $timezone 目标时区名称，默认 'Asia/Shanghai'
+     * @param string $format 输出格式，默认 'Y-m-d H:i'
+     * @param string $fallback 无法解析或为空时的默认返回值，默认 ''
+     * @return string 格式化后的日期时间字符串，或 $fallback
+     */
+    public static function formatDateTime(
+        mixed  $value,
+        string $timezone = 'Asia/Shanghai',
+        string $format = 'Y-m-d H:i',
+        string $fallback = ''
+    ): string
+    {
+        // 1. 过滤空值，避免 DateTimeImmutable 将 null 或空串误解析/抛异常
+        if ($value === null || $value === '') {
+            return $fallback;
+        }
+
+        try {
+            // 2. Unix 时间戳需以 '@' 前缀传入，否则 DateTimeImmutable 会按普通字符串解析
+            if (is_int($value) || (is_string($value) && ctype_digit($value))) {
+                $dateTime = new \DateTimeImmutable('@' . $value);
+            } elseif (is_string($value)) {
+                $dateTime = new \DateTimeImmutable($value);
+            } else {
+                return $fallback;
+            }
+
+            // 3. 切换至目标时区（DateTimeImmutable 为不可变对象，需接收返回的新实例）并格式化
+            return $dateTime
+                ->setTimezone(new \DateTimeZone($timezone))
+                ->format($format);
+        } catch (\Throwable) {
+            // 4. 捕获非法日期字符串、无效时区等异常，安全返回兜底值
+            return $fallback;
+        }
+    }
 }

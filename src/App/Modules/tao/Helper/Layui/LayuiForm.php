@@ -41,16 +41,21 @@ class LayuiForm
                            bool   $required = false,
                            string $aux = '',
                            bool   $formItem = true,
-                           array  $attrs = []
+                           array  $attrs = [],
+                           string $class = '',
+                           bool   $emptyLabel = false,
     ): string
     {
         $options = [];
+        if ($emptyLabel) {
+            $options[] = '<option value="">请选择</option>';
+        }
         foreach ($vtOptions as $v => $t) {
             $selected = $value == $v ? 'selected' : '';
             $options[] = "<option value='{$v}' $selected>{$t}</option>";
         }
 
-        return $this->extractedSelect($title, $required, $name, $options, $aux, $formItem, $attrs);
+        return $this->extractedSelect($title, $required, name: $name, options: $options, aux: $aux, formItem: $formItem, class: $class, attrs: $attrs);
     }
 
     public function groupSelect(string $title, string $name,
@@ -121,16 +126,20 @@ class LayuiForm
         $inputClass = $block ? 'layui-input-block' : 'layui-input-inline';
         $placeholder = $placeholder ?: '请填写' . $title;
 
-        $attrsText = $attrs ? join(' ', array_map(function ($k, $v) {
-            return $k . '="' . $v . '"';
-        }, array_keys($attrs), $attrs)) : '';
+        $attrsText = $attrs ? $attrs
+                |> array_keys(...)
+                |> (fn($x) => array_map(function ($k, $v) {
+                    return $k . '="' . $v . '"';
+                }, $x, $attrs))
+                |> (fn($x) => join(' ', $x)) : '';
 
-        $groupPs = $this->wrapPrefixSuffix('<input lay-affix="clear" ' . $this->layVerifyRequired($required) . ' type="' . $type . '" id="'.$name.'" name="' . $name . '" class="layui-input ' . $class . '"
+        $groupPs = $this->wrapPrefixSuffix('<input lay-affix="clear" ' . $this->layVerifyRequired($required) . ' type="' . $type . '" id="' . $name . '" name="' . $name . '" class="layui-input ' . $class . '"
                    value="' . $value . '"
                    placeholder="' . $placeholder . '" ' . $attrsText . '>', $prefix, $subfix);
         return $this->wrapFormItem($this->wrapFormLabel($title, $required) . '<div class="' . $inputClass . '">' . $groupPs . '
-        </div>' . $this->wrapAux($aux),
-            name: $name, formItem: $formItem);
+        </div>' . $this->wrapAux($aux, $block),
+            name: $name,
+            formItem: $formItem, class: $class);
     }
 
     public function textarea(string $title, string $name, string $value,
@@ -236,9 +245,13 @@ class LayuiForm
         return '<label class="layui-form-label' . $requireClass . '">' . $title . '</label>';
     }
 
-    public function wrapAux(string $aux): string
+    public function wrapAux(string $aux, bool $block = false): string
     {
-        return $aux ? '<div class="layui-form-mid layui-word-aux">' . $aux . '</div>' : '';
+        if ($aux) {
+            $style = $block ? 'margin-left:110px;' : '';
+            return '<div class="layui-form-mid layui-word-aux" style="' . $style . '">' . $aux . '</div>';
+        }
+        return '';
     }
 
     /**
@@ -289,6 +302,7 @@ JS
                              string $type = 'datetime',
                              bool   $preNext = false,
                              bool   $formItem = true,
+                             string $class = '',
     ): string
     {
 
@@ -355,8 +369,8 @@ JS;
                 . $content . '<button type="button" class="layui-btn layui-form-label"  style="color: black;border-left: none;width:40px; margin-right: 10px;" id="' . $name . '-next">+ 1</button>';
         }
 
-        return $this->wrapFormItem($content . $auxText,
-            name: $name, formItem: $formItem);
+        return $this->wrapFormItem($content . $auxText, name: $name,
+            formItem: $formItem, class: $class);
     }
 
     /**
@@ -369,7 +383,8 @@ JS;
      * @param array $attrs 附加到 select 标签的 HTML 属性，如 ['lay-search' => '']
      * @return string
      */
-    protected function extractedSelect(string $title, bool $required, string $name, array $options, string $aux, bool $formItem, array $attrs = []): string
+    protected function extractedSelect(string $title, bool $required, string $name,
+                                       array  $options, string $aux, bool $formItem, array $attrs = [], string $class = ''): string
     {
         $extraAttrs = '';
         foreach ($attrs as $attrName => $attrValue) {
@@ -381,7 +396,7 @@ JS;
                 <option value="">请选择' . $title . '</option>' . join('', $options) . '</select>
         </div>' . $this->wrapAux($aux);
         return $this->wrapFormItem($content,
-            name: $name, formItem: $formItem);
+            name: $name, formItem: $formItem, class: $class);
     }
 
     public function checkbox(string $title, string $name, string $aux = '',
@@ -424,7 +439,7 @@ JS;
      * @param string $title 标题
      * @param string $name 名称
      * @param mixed|null $value 如果为 null，则自动从 pick 中选择
-     * @param bool $formItem
+     * @param bool $formItem 在列表页中作为搜索条件时通常需要设置为 false,并自己使用 `<div class="layui-form-item layui-inline">xxx</div>`包裹
      * @return string
      */
     public function status(string $title = '状态', string $name = 'status', mixed $value = null, bool $formItem = true): string

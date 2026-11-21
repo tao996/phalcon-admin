@@ -248,11 +248,20 @@ class BaseController extends BaseRbacController
      */
     protected function mustGetModel($key = ''): void
     {
-        if ($key === '' || $key === 'id' || $this->modelQueryKey === 'id') {
-            $id = $this->getRequestQueryInt($key);
+        if ($key === '') {
+            $key = $this->modelQueryKey;
+        }
+        if (empty($key)) {
+            throw new BusinessException('id 参数错误:' . $this->modelQueryKey);
+        }
+        if ($key === 'id') {
+            $id = $this->request->get($key, 'int', 0);
+            if ($id < 1) {
+                throw new BusinessException('id 参数错误');
+            }
             $this->model = $this->model::mustFindFirst($id);
         } else {
-            $key = $this->request->getQuery($this->modelQueryKey);
+            $key = $this->request->get($this->modelQueryKey);
             $this->model = $this->model::mustFindFirst([$this->modelQueryKey => $key]);
         }
     }
