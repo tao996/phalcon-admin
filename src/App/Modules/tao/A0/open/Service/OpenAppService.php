@@ -81,6 +81,8 @@ class OpenAppService
                 return self::isWeb($wc['kind']);
             case 'work':
                 return self::isWork($wc['kind']);
+            case 'app': // 开放平台移动应用
+                return self::isApp($wc['kind']);
             default:
                 throw new BusinessException('kind value is not allow:' . $kind);
         }
@@ -90,6 +92,14 @@ class OpenAppService
     public static function isMini($kind): bool
     {
         return $kind == 'mini';
+    }
+
+    /**
+     * 是否微信开放平台移动应用
+     */
+    public static function isApp($kind): bool
+    {
+        return $kind == 'app';
     }
 
     /**

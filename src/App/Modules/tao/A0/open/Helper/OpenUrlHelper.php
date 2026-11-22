@@ -55,6 +55,14 @@ readonly class  OpenUrlHelper
         return $this->moduleUrl('tao.open/demo.pay/notify/' . $appid . '/' . $mchid);
     }
 
+    /**
+     * APP 支付回调地址
+     */
+    public function appNotifyURL(string $appid, string $mchid): string
+    {
+        return $this->moduleUrl('tao.open/app.pay/notify/' . $appid . '/' . $mchid);
+    }
+
     public function refundNotifyDemoURL(string $outTradeNo): string
     {
         return $this->moduleUrl('tao.open/demo.pay/refund-notify/' . $outTradeNo);

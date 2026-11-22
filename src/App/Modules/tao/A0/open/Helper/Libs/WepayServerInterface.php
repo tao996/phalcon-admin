@@ -12,6 +12,19 @@ interface WepayServerInterface
 
     public function repay(string $prepayId);
 
+    /**
+     * APP 支付下单：POST /v3/pay/transactions/app
+     * @param array $postData 不含 payer 字段
+     * @return array{prepay_id:string}
+     */
+    public function appPrepay(array $postData): array;
+
+    /**
+     * 生成 APP 调起支付所需参数（含 sign）
+     * @return array{appid:string,partnerid:string,prepayid:string,noncestr:string,timestamp:int,package:string,sign:string}
+     */
+    public function appPayParams(string $prepayId): array;
+
     public function notify(callable $callback);
 
     public function refundNotify(callable $callback);

@@ -156,10 +156,11 @@ class QueryBuilder
      */
     public function addEqualityCondition(string $name, mixed $value, int $compareValue): static
     {
-        if ($value == '' || $value) {
-            $operator = ((int)$value === $compareValue) ? '=' : '!=';
-            $this->parameter->opt($name, $operator, $compareValue, null, \PDO::PARAM_INT);
+        if ($value == '' || $value == 'null') {
+            return $this;
         }
+        $operator = ((int)$value === $compareValue) ? '=' : '!=';
+        $this->parameter->opt($name, $operator, $compareValue, null, \PDO::PARAM_INT);
         return $this;
     }
 

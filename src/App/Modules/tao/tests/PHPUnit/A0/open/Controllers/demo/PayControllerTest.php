@@ -32,6 +32,22 @@ class PayControllerTest extends \PHPUnit\Framework\TestCase
                     'paySign' => 'mock_signature',
                 ];
             }
+            public function appPrepay(array $postData): array
+            {
+                return ['prepay_id' => 'wx_mock_app_prepay_123'];
+            }
+            public function appPayParams(string $prepayId): array
+            {
+                return [
+                    'appid' => 'wx_mock_app',
+                    'partnerid' => 'mch_123',
+                    'prepayid' => $prepayId,
+                    'noncestr' => 'mock_nonce',
+                    'timestamp' => time(),
+                    'package' => 'Sign=WXPay',
+                    'sign' => 'mock_signature',
+                ];
+            }
             public function notify(callable $callback) { return 'mock_notify_response'; }
             public function refundNotify(callable $callback) { return 'mock_refund_response'; }
             public function queryByOutTradeNo(string $outTradeNo) { return []; }

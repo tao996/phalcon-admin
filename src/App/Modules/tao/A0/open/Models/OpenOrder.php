@@ -73,10 +73,12 @@ class OpenOrder extends BaseTaoModel
 
     public const int  TradeTypeJsapi = 1;
     public const int TradeTypeMini = 2;
+    public const int TradeTypeApp = 3; // 开放平台移动应用（APP 支付）
 
     public const array MapTradeType = [
         self::TradeTypeJsapi => 'JSAPI',
         self::TradeTypeMini => 'Mini', // 小程序
+        self::TradeTypeApp => 'APP',
     ];
 
     public int $app = 0; // 用于区分来源应用

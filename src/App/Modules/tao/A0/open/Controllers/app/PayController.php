@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Modules\tao\A0\open\Controllers\app;
+
+use App\Modules\tao\A0\open\BaseOpenAppController;
+use App\Modules\tao\A0\open\Logic\WepayOrderLogic;
+use App\Modules\tao\A0\open\Service\OpenAppService;
+use App\Modules\tao\A0\open\Service\OpenOrderService;
+use App\Modules\tao\TaoAppService;
+use Phax\Support\Exception\BusinessException;
+use Phax\Support\Validate;
+
+/**
+ * 开放平台移动应用（APP）微信支付
+ *
+ * 端点示例：
+ * - POST /api/m/tao.open/app.pay/prepay?appid=xxx
+ * - POST /api/m/tao.open/app.pay/query?appid=xxx&out_trade_no=xxx
+ * - POST /api/m/tao.open/app.pay/notify/<appid>/<mchid>  （微信回调）
+ */
+class PayController extends BaseOpenAppController
+{
+    protected array|string $openActions = '*';
+
+    /**
+     * 创建 APP 支付订单，返回客户端调起支付所需参数
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @body {amount:金额（分）,description:商品描述}
+     * @throws \Exception
+     */
+    public function prepayAction(): array
+    {
+        $this->mustPostMethod();
+
+        Validate::checkData($this->requestData, [
+            'amount|金额（分）' => 'required|int',
+            'description|商品描述' => 'required',
+        ]);
+        $amount = (int)$this->requestData['amount'];
+        if ($amount < 1) {
+            throw new BusinessException('订单金额不能小于1分');
+        }
+
+        $appid = $this->getAppid();
+        if (!OpenAppService::kindCompare($appid, 'app')) {
+            throw new BusinessException('appid 不是开放平台移动应用');
+        }
+
+        $metadata = $this->requestData['metadata'] ?? [];
+        if (!is_array($metadata)) {
+            $metadata = [];
+        }
+        $metadata['description'] = $this->requestData['description'];
+
+        $user = $this->loginUser();
+        $prepay = TaoAppService::wepayHelper()->appPrepay($appid);
+        $order = $prepay->createOrder($amount, $metadata);
+        $order->user_id = $user->id;
+        $payParams = $prepay->setNotifyUrl(
+            TaoAppService::openUrlHelper()->appNotifyURL($appid, $prepay->mchid)
+        )->prepay($order, $metadata);
+
+        return [
+            'order_id' => $prepay->order->id,
+            'out_trade_no' => $prepay->order->getOutTradeNo(),
+            'pay_params' => $payParams,
+        ];
+    }
+
+    /**
+     * 查询订单支付结果（供 App 支付后主动确认，不能只依赖客户端回调）
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @body {out_trade_no:商户订单号}
+     * @throws \Exception
+     */
+    public function queryAction(): array
+    {
+        $this->mustPostMethod();
+        Validate::checkData($this->requestData, [
+            'out_trade_no|商户订单号' => 'required',
+        ]);
+        $appid = $this->getAppid();
+        $order = OpenOrderService::fromOutTradeNo($this->requestData['out_trade_no']);
+        if ($order->appid != $appid || $order->user_id != $this->loginUser()->id) {
+            throw new BusinessException('订单不存在或没有权限查看');
+        }
+
+        $logic = WepayOrderLogic::createWithOrder($order);
+        if ($data = $logic->query()) {
+            $logic->payResponse($data, true);
+        }
+        return [
+            'order_id' => $order->id,
+            'out_trade_no' => $order->getOutTradeNo(),
+            'status' => $order->status,
+            'paid' => $order->isPaySuccess(),
+            'transaction_id' => $order->transaction_id,
+        ];
+    }
+
+    /**
+     * 微信支付结果通知
+     * @param string $appid
+     * @param string $mchid
+     * @throws \Exception
+     */
+    public function notifyAction(string $appid, string $mchid): mixed
+    {
+        $this->autoResponse = false;
+        return TaoAppService::wepayHelper()->notify($appid, $mchid)->response();
+    }
+}

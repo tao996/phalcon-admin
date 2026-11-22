@@ -94,7 +94,11 @@ class MchControllerTest extends \PHPUnit\Framework\TestCase
         ]);
     }
 
-    public function testBeforeModelAssignRequiresPubkeyId()
+    /**
+     * 微信支付已支持「平台证书」模式，pubkey_id（支付公钥 ID）不再是必填项。
+     * beforeModelAssign 只校验 mchid 与 secret_key，其余字段原样透传。
+     */
+    public function testBeforeModelAssignAllowsMissingPubkeyId()
     {
         /**
          * @var MchController $cc
@@ -103,14 +107,12 @@ class MchControllerTest extends \PHPUnit\Framework\TestCase
         $cc->afterInitialize();
 
         $method = new \ReflectionMethod($cc, 'beforeModelAssign');
-
-        $this->expectException(BusinessException::class);
-        $this->expectExceptionMessage('微信支付公钥');
-
-        $method->invoke($cc, [
+        $data = [
             'mchid' => 'mch123',
             'secret_key' => 'key123',
-        ]);
+        ];
+
+        $this->assertSame($data, $method->invoke($cc, $data));
     }
 
     // ===== certAction validation =====

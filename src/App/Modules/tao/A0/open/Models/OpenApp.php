@@ -14,7 +14,7 @@ class OpenApp extends BaseTaoModel
     public int $sort = 0;
     public string $title = ''; // 应用名称
     public int $platform = 0; // 平台
-    public string $kind = ''; // 应用类型 dyh 订阅号/fwh 服务号/web 网页/mini 小程序/work 企业
+    public string $kind = ''; // 应用类型 dyh 订阅号/fwh 服务号/web 网页/mini 小程序/work 企业/app 开放平台移动应用
 
     public string $appid = ''; // appId 或者企业应用 agentId
     public string $secret = '';// 密钥

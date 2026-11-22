@@ -13,6 +13,7 @@ class UserBindPlatform
     const string Gmail = 'gmail';
     const string WechatMini = 'wechatMini';
     const string WechatOfficial = 'wechatOfficial';
+    const string WechatApp = 'wechatApp';
     const string TiktokMini = 'tiktokMini';
 
     // 开放平台应用类型（原 Config::MapKinds）
@@ -22,6 +23,7 @@ class UserBindPlatform
     const string AppWeb = 'web';
     const string AppMini = 'mini';
     const string AppWork = 'work';
+    const string AppOpen = 'app'; // 开放平台移动应用（App 微信登录/支付）
 
     // 平台编号（原 Config::MapPlatform）
     const int PlatformWechat = 1;
@@ -35,6 +37,7 @@ class UserBindPlatform
         self::TiktokMini => '抖音小程序',
         self::WechatMini => '微信小程序',
         self::WechatOfficial => '微信公众号',
+        self::WechatApp => '微信移动应用',
     ];
 
     /**
@@ -47,6 +50,7 @@ class UserBindPlatform
         self::AppWeb => '网页应用',
         self::AppMini => '小程序',
         self::AppWork => '企业微信',
+        self::AppOpen => '移动应用',
     ];
 
     /**

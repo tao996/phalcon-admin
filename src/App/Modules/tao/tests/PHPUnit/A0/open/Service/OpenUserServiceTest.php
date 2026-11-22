@@ -4,11 +4,19 @@ namespace App\Modules\tao\tests\PHPUnit\A0\open\Service;
 
 use App\Modules\tao\A0\open\Models\OpenUserUnionid;
 use App\Modules\tao\A0\open\Service\OpenUserService;
+use App\Modules\tao\sdk\SdkHelper;
+use EasyWeChat\Kernel\HttpClient\AccessTokenAwareClient;
+use EasyWeChat\Kernel\HttpClient\Response;
 use EasyWeChat\OfficialAccount\Application;
 use PHPUnit\Framework\TestCase;
 
 class OpenUserServiceTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        SdkHelper::easyWechat(); // EasyWeChat 类在 phar 中
+    }
+
     protected function tearDown(): void
     {
         \Mockery::close();
@@ -36,19 +44,17 @@ class OpenUserServiceTest extends TestCase
         $configMock->shouldReceive('get')->with('app_id')->andReturn(self::userinfo['app_id']);
         $application->allows('getConfig')->andReturns($configMock);
 
-        $application->allows('getClient')->andReturn(
-            new class {
-                public function get($url, $params)
-                {
-                    return new class {
-                        public function toArray()
-                        {
-                            return OpenUserServiceTest::userinfo;
-                        }
-                    };
-                }
-            }
-        );
+        // getClient() 的返回类型声明为 AccessTokenAwareClient，
+        // get() 返回 EasyWeChat\Kernel\HttpClient\Response，mock 必须匹配类型
+        $response = \Mockery::mock(Response::class);
+        $response->shouldReceive('toArray')->andReturn(self::userinfo);
+
+        $client = \Mockery::mock(AccessTokenAwareClient::class);
+        $client->shouldReceive('get')
+            ->with('/cgi-bin/user/info', ['openid' => self::userinfo['openid']])
+            ->andReturn($response);
+
+        $application->allows('getClient')->andReturn($client);
 
         $us = new OpenUserService();
         $data = $us->officialUser($application, self::userinfo['openid']);

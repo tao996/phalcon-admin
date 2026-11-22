@@ -44,23 +44,44 @@ class WepayServer implements WepayServerInterface
     }
 
     /**
-     * 创建订单
-     * @link https://pay.weixin.qq.com/docs/merchant/apis/mini-program-payment/mini-transfer-payment.html
+     * 创建 JSAPI 订单
+     * @link https://pay.weixin.qq.com/docs/merchant/apis/jsapi-payment/direct-merchant/create.html
      * @param array $postData
      * @return array{prepay_id:string} 需要再次调用 repay 方法
      * @throws \Exception
      */
     public function prepay(array $postData): array
     {
+        return $this->requestPrepay('/v3/pay/transactions/jsapi', $postData, '微信创建订单', 'jsapi');
+    }
+
+    /**
+     * 创建 APP 订单
+     * @link https://pay.weixin.qq.com/docs/merchant/apis/app-payment/direct-merchant/create.html
+     * @param array $postData APP 支付不需要 payer.openid
+     * @return array{prepay_id:string} 需要再次调用 appPayParams 方法
+     * @throws \Exception
+     */
+    public function appPrepay(array $postData): array
+    {
+        return $this->requestPrepay('/v3/pay/transactions/app', $postData, '微信 APP 创建订单', 'APP');
+    }
+
+    /**
+     * 下单请求的公共实现：发起请求 + 验签 + 校验 prepay_id
+     * @throws \Exception
+     */
+    private function requestPrepay(string $endpoint, array $postData, string $title, string $scene): array
+    {
         $app = $this->getApplication();
-        $response = $app->getClient()->postJson("/v3/pay/transactions/jsapi", $postData);
+        $response = $app->getClient()->postJson($endpoint, $postData);
         $data = $response->toArray(false); // Array
-        $this->checkClientResponseData('微信创建订单', $data, $postData);
+        $this->checkClientResponseData($title, $data, $postData);
         try {
             // 验证返回值签名
             $app->getValidator()->validate($response->toPsrResponse());
         } catch (\Exception $e) {
-            throw new LogException('微信 jsapi 支付签名验证失败', [
+            throw new LogException("微信 {$scene} 支付签名验证失败", [
                 'app' => $app->getConfig()->all(),
                 'postData' => $postData,
                 'data' => $data
@@ -74,8 +95,18 @@ class WepayServer implements WepayServerInterface
 
         }
         return $data;
-//        $utils = $app->getUtils();
-//        return $utils->buildBridgeConfig($data['prepay_id'], $app->getConfig()->get('app_id'));
+    }
+
+    /**
+     * 生成 APP 调起支付参数
+     * @link https://pay.weixin.qq.com/docs/merchant/apis/app-payment/app-payment.html
+     * @return array{appid:string,partnerid:string,prepayid:string,noncestr:string,timestamp:int,package:string,sign:string}
+     * @throws \Exception
+     */
+    public function appPayParams(string $prepayId): array
+    {
+        $app = $this->getApplication();
+        return $app->getUtils()->buildAppConfig($prepayId, $app->getConfig()->get('app_id'));
     }
 
     /**
