@@ -333,6 +333,31 @@ CREATE TABLE `tao_open_mch` (
 -- --------------------------------------------------------
 
 --
+-- 表的结构 `tao_open_goods`（多 App 多 SKU，服务端定价）
+--
+
+CREATE TABLE `tao_open_goods` (
+  `id` int UNSIGNED NOT NULL AUTO_INCREMENT,
+  `created_at` int UNSIGNED NOT NULL DEFAULT '0',
+  `updated_at` int UNSIGNED NOT NULL DEFAULT '0',
+  `deleted_at` int UNSIGNED DEFAULT NULL,
+  `sort` int UNSIGNED NOT NULL DEFAULT '0',
+  `appid` varchar(64) NOT NULL COMMENT '所属开放平台应用',
+  `product_id` varchar(64) NOT NULL COMMENT '应用内 SKU 标识',
+  `name` varchar(64) NOT NULL DEFAULT '' COMMENT '商品名称',
+  `amount` int UNSIGNED NOT NULL DEFAULT '0' COMMENT '价格（分）',
+  `period` varchar(20) NOT NULL DEFAULT 'P1M' COMMENT '权益周期',
+  `description` varchar(255) NOT NULL DEFAULT '' COMMENT '商品描述',
+  `status` tinyint UNSIGNED NOT NULL DEFAULT '1' COMMENT '1 上架 0 下架',
+  `remark` varchar(100) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  KEY `appid_product` (`appid`,`product_id`),
+  KEY `appid_status` (`appid`,`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='开放平台商品';
+
+-- --------------------------------------------------------
+
+--
 -- 表的结构 `tao_open_order`
 --
 
@@ -1281,6 +1306,20 @@ CREATE TABLE `tao_system_user_login` (
 ALTER TABLE `tao_system_user_login`
   ADD PRIMARY KEY (`id`),
   ADD KEY `user_id` (`user_id`);
+
+--
+-- 开放平台商品管理菜单与节点（tao.open/admin.goods）
+--
+INSERT INTO `tao_system_menu` (`id`,`href`,`sort`,`status`,`type`,`pid`,`title`,`created_at`,`updated_at`,`icon`) VALUES
+(113,'tao.open/admin.goods',0,1,2,15,'商品管理',1764000000,1764000000,'fa fa-shopping-cart');
+
+INSERT INTO `tao_system_node` (`id`,`kind`,`module`,`node`,`title`,`type`,`ac`,`is_auth`) VALUES
+(328,2,'tao','tao.open/admin.goods','开放平台商品管理',2,1,1),
+(329,2,'tao','tao.open/admin.goods/index','数据列表',3,1,1),
+(330,2,'tao','tao.open/admin.goods/add','添加记录',3,1,1),
+(331,2,'tao','tao.open/admin.goods/edit','编辑记录',3,1,1),
+(332,2,'tao','tao.open/admin.goods/delete','删除记录',3,1,1),
+(333,2,'tao','tao.open/admin.goods/modify','属性快捷修改',3,1,1);
 
 COMMIT;
 

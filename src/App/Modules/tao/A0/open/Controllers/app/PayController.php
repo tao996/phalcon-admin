@@ -5,6 +5,7 @@ namespace App\Modules\tao\A0\open\Controllers\app;
 use App\Modules\tao\A0\open\BaseOpenAppController;
 use App\Modules\tao\A0\open\Logic\WepayOrderLogic;
 use App\Modules\tao\A0\open\Service\OpenAppService;
+use App\Modules\tao\A0\open\Service\OpenGoodsService;
 use App\Modules\tao\A0\open\Service\OpenOrderService;
 use App\Modules\tao\TaoAppService;
 use Phax\Support\Exception\BusinessException;
@@ -26,7 +27,7 @@ class PayController extends BaseOpenAppController
      * 创建 APP 支付订单，返回客户端调起支付所需参数
      * @method POST
      * @query {appid:开放平台移动应用 appid}
-     * @body {amount:金额（分）,description:商品描述}
+     * @body {product_id:商品 ID} 金额与描述由服务端按 product_id 解析，不接收客户端金额
      * @throws \Exception
      */
     public function prepayAction(): array
@@ -34,24 +35,23 @@ class PayController extends BaseOpenAppController
         $this->mustPostMethod();
 
         Validate::checkData($this->requestData, [
-            'amount|金额（分）' => 'required|int',
-            'description|商品描述' => 'required',
+            'product_id|商品 ID' => 'required',
         ]);
-        $amount = (int)$this->requestData['amount'];
-        if ($amount < 1) {
-            throw new BusinessException('订单金额不能小于1分');
-        }
 
         $appid = $this->getAppid();
         if (!OpenAppService::kindCompare($appid, 'app')) {
             throw new BusinessException('appid 不是开放平台移动应用');
         }
 
-        $metadata = $this->requestData['metadata'] ?? [];
-        if (!is_array($metadata)) {
-            $metadata = [];
-        }
-        $metadata['description'] = $this->requestData['description'];
+        // 多 App / 多 SKU：服务端定价，禁止客户端传 amount
+        $product = OpenGoodsService::mustGet($appid, $this->requestData['product_id']);
+        $amount = $product['amount'];
+        $metadata = [
+            'product_id' => $product['product_id'],
+            'name' => $product['name'],
+            'period' => $product['period'],
+            'description' => $product['description'],
+        ];
 
         $user = $this->loginUser();
         $prepay = TaoAppService::wepayHelper()->appPrepay($appid);

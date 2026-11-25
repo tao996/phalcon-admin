@@ -1,0 +1,51 @@
+<?php
+/**
+ * @var \App\Modules\tao\Helper\TaoHtmlHelper $vv
+ */
+$form = $vv->layuiForm();
+?>
+<form class="layui-form">
+    <?php
+    echo $form->groups([
+        $form->input('所属应用 appid', 'appid',
+            value: $vv->pick('appid', ''), required: true, formItem: false,
+            placeholder: '如 wx5cafcf44cbde0db9'),
+        $form->input('商品 ID', 'product_id',
+            value: $vv->pick('product_id', ''), required: true, formItem: false,
+            placeholder: '如 vip_monthly，同 appid 内唯一'),
+    ]);
+
+    echo $form->groups([
+        $form->input('商品名称', 'name',
+            value: $vv->pick('name', ''), required: true, formItem: false),
+        $form->input('价格（分）', 'amount',
+            value: $vv->pick('amount', 0), required: true, formItem: false),
+    ]);
+
+    echo $form->groups([
+        $form->select('权益周期', 'period',
+            vtOptions: ['P1M' => '月度', 'P1Y' => '年度'],
+            value: $vv->pick('period', 'P1M'), required: true, formItem: false),
+        $form->input('排序', 'sort', value: $vv->pick('sort', 0), formItem: false),
+    ]);
+
+    echo $form->input('商品描述（支付下单用）', 'description',
+        value: $vv->pick('description', ''), formItem: false);
+    echo $form->checkbox('上架', 'status', checked: $vv->pickIntBoolean('status'), formItem: false);
+    echo $form->textarea('备注', 'remark', value: $vv->pick('remark'));
+    ?>
+
+    <div class="hr-line"></div>
+    <div class="layui-form-item text-center">
+        <button type="submit" class="layui-btn layui-btn-normal layui-btn-sm" lay-submit>确认</button>
+        <button type="reset" class="layui-btn layui-btn-primary layui-btn-sm">重置</button>
+    </div>
+</form>
+<?php $vv->layui()->addWindowConfig()->footer(); ?>
+<script>
+    admin.form.submitFirst(() => {
+        admin.iframe.close(true);
+    }, function (data) {
+        return Object.assign(data, {})
+    })
+</script>

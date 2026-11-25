@@ -1,0 +1,62 @@
+<?php
+/**
+ * @var \App\Modules\tao\Helper\TaoHtmlHelper $vv
+ */
+$form = $vv->layuiForm();
+?>
+<fieldset class="table-search-fieldset" id="table-search">
+    <legend>条件搜索</legend>
+    <form class="layui-form layui-form-pane form-search" lay-filter="form-search">
+        <div class="layui-form-item layui-inline">
+            <?php
+            echo $form->input('appid', 'appid', formItem: false, placeholder: '开放平台应用 appid');
+            echo $form->select('状态', 'status',
+                vtOptions: [1 => '上架', 0 => '下架'], formItem: false);
+            ?>
+            <div class="layui-form-item layui-inline">
+                <a class="layui-btn layui-btn-normal layui-btn-sm" lay-submit>搜索</a>
+                <button type="reset" class="layui-btn layui-btn-primary layui-btn-sm">重置</button>
+            </div>
+        </div>
+    </form>
+</fieldset>
+
+<script type="text/html" id="toolbar">
+    <div class="layui-table-tool-temp">
+        <button class="layui-btn layui-btn-sm" lay-on="refresh"><i class="fa fa-refresh"></i></button>
+        <button class="layui-btn layui-btn-normal layui-btn-sm" lay-on="create"><i class="fa fa-plus"></i>添加</button>
+    </div>
+</script>
+<script type="text/html" id="row-action">
+    <div class="layui-btn-container">
+        <a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>
+        <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="remove">删除</a>
+    </div>
+</script>
+
+<table id="table" class="layui-hide"></table>
+
+<?php $vv->layui()->addWindowConfig([])->footer(); ?>
+<script>
+    const prefix = '<?php echo \Phax\Foundation\AppService::urlModule("tao.open/admin.goods", false) ?>';
+    admin.table.with({url: prefix})
+        .render({
+            toolbar: '#toolbar',
+            cols: [[
+                {field: 'appid', title: '应用 appid', width: 200},
+                {field: 'product_id', title: '商品 ID', width: 140},
+                {field: 'name', title: '商品名称', width: 150},
+                {
+                    field: 'amount', title: '价格', width: 100, templet: function (d) {
+                        return (d.amount / 100).toFixed(2) + ' 元';
+                    }
+                },
+                {field: 'period', title: '周期', width: 90},
+                {field: 'description', title: '描述'},
+                {field: 'status', title: '状态', width: 100, templet: admin.table.switch},
+                {field: 'sort', title: '排序', width: 70, edit: 'text'},
+                {title: '操作', width: 130, toolbar: '#row-action'}
+            ]],
+            lineStyle: '60px'
+        });
+</script>

@@ -24,7 +24,7 @@ A0/open/
   Controllers/
     AuthController.php            # open 根：puid 登录、账号密码登录（验证码）
     UserController.php            # open 根：用户资料、退出登录
-    admin/                        # 后台管理：App / Config / Mch / Order
+    admin/                        # 后台管理：App / Config / Mch / Order / Goods（多 App 多 SKU）
     weixin/
       AuthController.php          # 公众号 OAuth 跳转与回调
       MiniController.php          # 小程序 code2Session、小程序码
@@ -51,8 +51,8 @@ A0/open/
     wepay/Notify.php              # 支付结果通知处理
     wepay/RefundNotify.php        # 退款通知
     sdk/easytiktok/               # 抖音 SDK
-  Models/                         # OpenApp / OpenMch / OpenOrder / OpenConfig / OpenUserOpenid / OpenUserUnionid / OpenUserWork
-  Service/                        # OpenAppService / OpenUserService / OpenOrderService / OpenMchService / OpenConfigService
+  Models/                         # OpenApp / OpenMch / OpenOrder / OpenConfig / OpenGoods / OpenUserOpenid / OpenUserUnionid / OpenUserWork
+  Service/                        # OpenAppService / OpenUserService / OpenOrderService / OpenMchService / OpenConfigService / OpenGoodsService
   Logic/WepayOrderLogic.php       # 订单状态推进、查询、退款
   views/layui/                    # 后台页面（app/config/mch/order）与 demo 支付页
   （常量位于 tao/Data/UserBindPlatform.php） # 平台/应用类型常量与映射
@@ -78,6 +78,7 @@ A0/open/
 | `tao_open_mch` | 微信支付商户 | `mchid`、证书文件名、`secret_key`（APIv3 key 本身，非文件）、`pubkey_id` |
 | `tao_open_config` | 公共配置 | `pay_mchid`（默认商户号）、`proxy_origin`（对外域名）、`gzh_appid`、`web_appid` |
 | `tao_open_order` | 支付订单 | `trade_type`（1 JSAPI/2 Mini/3 APP）、`status`、`response`、`out_trade_no` |
+| `tao_open_goods` | 多 App 多 SKU 商品 | `appid` + `product_id`、`amount`（分）、`period`、`status` |
 | `tao_open_user_openid` / `tao_open_user_unionid` | 用户绑定关系 | `appid`、`openid`、`unionid`、`user_id` |
 
 `kind` 取值来自 `UserBindPlatform::MapAppKinds`：`gzh/dyh/fwh/web/mini/work/app`。**新增 kind 必须同时改三处**：`UserBindPlatform` 常量 + Map、`OpenAppService::kindCompare/isXxx`、`OpenApp::beforeValidation()` 的校验由 Map 自动覆盖。
@@ -97,6 +98,13 @@ A0/open/
 
 统一走 `OpenUserService::save($app, $data, $userInfo)` 注册/更新用户，再签发 App Token。
 
+### 商品与定价（多 App / 多 SKU）
+
+- `OpenGoods` / `OpenGoodsService`：一个 `appid` 可配多个 `product_id`，`products(appid)` 只读 `status=1`，`mustGet(appid, product_id)` 用于下单定价；数据量小，**不做缓存**，改价立即生效。
+- 后台 `admin/goods` 维护商品；同 appid 下 `product_id` 不允许重复（在 `beforeModelSave` 校验，软删除记录不参与）。
+- 对 App 的商品列表由 `book/open.vip/products`（`book/Controllers/open/VipController.php`，继承 `BaseOpenAppController`，必须登录）返回；模块需在 `config.php` 的 `modules` 中启用 `book`。
+- `app.pay/prepay` 只收 `product_id`，金额与描述由服务端解析，**禁止客户端传 amount**。
+
 ### 微信支付
 
 - `WepayServer` 是唯一与微信支付 API 交互的实现，所有调用都应通过 `WepayServerInterface` 以便测试注入。
@@ -114,7 +122,7 @@ A0/open/
 ```bash
 cd src
 vendor\bin\phpunit -c phpunit.xml App/Modules/tao/tests/PHPUnit/A0/open
-# 当前：OK (91 tests, 193 assertions)
+# 当前：OK (96 tests, 218 assertions)
 ```
 
 约定：
@@ -142,5 +150,6 @@ vendor\bin\phpunit -c phpunit.xml App/Modules/tao/tests/PHPUnit/A0/open
 - [ ] appid 通过 `getAppid()` 获取并校验 `kind`
 - [ ] 新增应用类型同步 `UserBindPlatform`、`OpenAppService::kindCompare`
 - [ ] 支付区分 `trade_type`，APP 用 `AppPrepay`，回调地址公网可达
+- [ ] 新增 SKU 在 `admin/goods` 按 appid 配置；下单只传 `product_id`，金额服务端解析
 - [ ] 所有微信 API 调用可 mock，补 `tests/PHPUnit/A0/open/` 对应用例
 - [ ] `php -l` 语法检查 + `vendor\bin\phpunit -c phpunit.xml App/Modules/tao/tests/PHPUnit/A0/open`
