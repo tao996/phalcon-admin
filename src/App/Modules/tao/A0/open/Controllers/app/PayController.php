@@ -4,6 +4,7 @@ namespace App\Modules\tao\A0\open\Controllers\app;
 
 use App\Modules\tao\A0\open\BaseOpenAppController;
 use App\Modules\tao\A0\open\Logic\WepayOrderLogic;
+use App\Modules\tao\A0\open\Models\OpenOrder;
 use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\A0\open\Service\OpenGoodsService;
 use App\Modules\tao\A0\open\Service\OpenOrderService;
@@ -98,6 +99,67 @@ class PayController extends BaseOpenAppController
             'paid' => $order->isPaySuccess(),
             'transaction_id' => $order->transaction_id,
         ];
+    }
+
+    /**
+     * 恢复购买：返回当前用户在该应用下所有已支付且未退款的 APP 订单。
+     * 客户端重装后本地权益丢失时，可用此接口重新发放。
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @return array{orders:array}
+     * @throws \Exception
+     */
+    public function restoreAction(): array
+    {
+        $this->mustPostMethod();
+        $appid = $this->getAppid();
+        $user = $this->loginUser();
+
+        $rows = OpenOrder::queryBuilder($this->getDI())
+            ->where('appid', $appid)
+            ->int('user_id', $user->id)
+            ->int('trade_type', OpenOrder::TradeTypeApp)
+            ->int('status', OpenOrder::StatusSuccess)
+            ->orderBy('id desc')
+            ->findColumn([
+                'id',
+                'created_at',
+                'rndcode',
+                'amount',
+                'metadata',
+                'success_time',
+                'transaction_id',
+                'refund_at',
+                'refund_status',
+                'refund_time',
+            ]);
+
+        $orders = [];
+        foreach ($rows as $row) {
+            // 已退款的订单不能用于恢复权益
+            if (!empty($row['refund_at']) || !empty($row['refund_time'])) {
+                continue;
+            }
+            if ((int)($row['refund_status'] ?? 0) === OpenOrder::RefundStatusSuccess) {
+                continue;
+            }
+            $meta = json_decode((string)($row['metadata'] ?? ''), true);
+            if (!is_array($meta)) {
+                $meta = [];
+            }
+            $orders[] = [
+                'out_trade_no' => implode('_', [
+                    $row['id'], $row['created_at'], $row['rndcode'],
+                ]),
+                'product_id' => (string)($meta['product_id'] ?? ''),
+                'name' => (string)($meta['name'] ?? ''),
+                'period' => (string)($meta['period'] ?? 'P1M'),
+                'amount' => (int)$row['amount'],
+                'success_time' => (int)$row['success_time'],
+                'transaction_id' => (string)$row['transaction_id'],
+            ];
+        }
+        return ['orders' => $orders];
     }
 
     /**
