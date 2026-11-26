@@ -59,7 +59,11 @@ class AppController extends BaseOpenAppController
         $user = new SystemUser();
         $user->id = $baseInfo['user_id'];
         $ttl = Config::appAuthTokenTtl();
-        $baseInfo['ts'] = $this->tryGetLoginAuth()->getAdapter()->saveUser($user, [
+        // 强制使用 App Token 适配器：请求未带 kind=app/data=jsonbody 时
+        // 自动选择会退化为 Web Session，签发无签名的 ts，导致后续接口 401
+        $auth = $this->tryGetLoginAuth();
+        $auth->setAuthAdapter($this->loginAdapter);
+        $baseInfo['ts'] = $auth->getAdapter()->saveUser($user, [
             'EX' => $ttl,
         ]);
         $baseInfo['expired_at'] = time() + $ttl - 60;

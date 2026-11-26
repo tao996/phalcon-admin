@@ -56,8 +56,9 @@ class OpenMch extends BaseTaoModel
 
     public function beforeSave(): void
     {
+        // 微信支付支持「支付公钥」与「平台证书」两种模式，二者任一存在即可
         $this->done = empty($this->private_key)
         || empty($this->certificate)
-        || empty($this->pubkey) ? 0 : 1;
+        || (empty($this->pubkey) && empty($this->platform_cert)) ? 0 : 1;
     }
 }
