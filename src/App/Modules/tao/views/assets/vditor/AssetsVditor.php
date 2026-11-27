@@ -26,10 +26,19 @@ class AssetsVditor
 {
     public static string $version = '3.10.7';
 
-    /** 编辑器资源根地址（对应 dist 目录内容） */
+    /**
+     * Vditor 的 cdn 选项：包根目录，**不要带 /dist**。
+     * Vditor 内部会自行拼接 /dist/js/...、/dist/css/...，多写一层会变成 dist/dist。
+     */
     public static function cdn(): string
     {
-        return '/mstatic/tao/assets/vditor/' . self::$version . '/dist';
+        return '/mstatic/tao/assets/vditor/' . self::$version;
+    }
+
+    /** 页面直接引用主 CSS/JS 时的地址（需要带 /dist） */
+    public static function assetBase(): string
+    {
+        return self::cdn() . '/dist';
     }
 
     /**
@@ -39,8 +48,9 @@ class AssetsVditor
     public static function render(array $config = []): void
     {
         $cdn = self::cdn();
-        echo '<link rel="stylesheet" href="' . $cdn . '/index.min.css">';
-        echo '<script src="' . $cdn . '/index.min.js"></script>';
+        $assets = self::assetBase();
+        echo '<link rel="stylesheet" href="' . $assets . '/index.min.css">';
+        echo '<script src="' . $assets . '/index.min.js"></script>';
 
         $options = array_merge([
             'cdn' => $cdn,
@@ -56,13 +66,13 @@ class AssetsVditor
             'preview' => [
                 'theme' => [
                     'current' => 'light',
-                    'path' => $cdn . '/css/content-theme',
+                    'path' => $assets . '/css/content-theme',
                 ],
                 'hljs' => ['style' => 'github'],
                 'markdown' => ['toc' => false],
             ],
             'hint' => [
-                'emojiPath' => $cdn . '/images/emoji',
+                'emojiPath' => $assets . '/images/emoji',
             ],
             // 图片由「教材图片」页统一管理，不放置上传按钮；
             // 也不加载 mermaid / 数学公式等重型按需资源。
