@@ -1,11 +1,13 @@
 .idea
 .vscode
+.openidea/
 .codewhale/
 .deepseek/
 .reasonix/*
 !.reasonix/skills/
 DirectoryV3.xml
 reasonix.toml
+.dsh-acl-recovery/
 # ai 可能生成这个文件
 nul
 

@@ -17,7 +17,7 @@ ENV TZ=America/Los_Angeles \
 
 WORKDIR /tmp
 
-COPY scripts/ /usr/bin/
+#COPY scripts/ /usr/bin/
 # 在网络不好时对数据进行缓存
 RUN --mount=type=cache,target=/var/cache/apt \
     # 1. 强行更新系统组件消灭漏洞，并分离运行库与编译库
@@ -25,14 +25,14 @@ RUN --mount=type=cache,target=/var/cache/apt \
     # 【运行依赖库】—— 这一组包在清理时绝对不能删！(保留了 icu-libs 防止 intl.so 报错)
     apk add --no-cache \
     bash unzip libzip libmemcached mariadb-connector-c libwebp \
-    freetype libpng libjpeg-turbo icu-libs libpq curl && \
+    freetype libpng libjpeg-turbo icu-libs libpq curl sqlite-libs && \
     \
     # 【编译临时库】—— 这一组包后面会被安全清理
     apk add --no-cache --virtual build-dependencies \
     build-base tzdata autoconf linux-headers \
     libzip-dev libmemcached-dev openssl-dev zlib-dev \
     mariadb-connector-c-dev freetype-dev libpng-dev libjpeg-turbo-dev \
-    libwebp-dev icu-dev libpq-dev && \
+    libwebp-dev icu-dev libpq-dev sqlite-dev && \
     \
     # 2. 配置并安装 PHP 核心内置扩展
     # 注意：PHP 8.5 起 opcache 已静态编译进 PHP 二进制(官方镜像自带且总是加载)，
@@ -56,7 +56,7 @@ RUN --mount=type=cache,target=/var/cache/apt \
     cd "$BUILD_DIR" && phpize && ./configure && make -j$(nproc) && make install && \
     \
     # 5. 统一启用扩展
-    docker-php-ext-enable psr sockets memcached redis apcu xlswriter xdebug phalcon && \
+    docker-php-ext-enable psr memcached redis apcu xlswriter xdebug phalcon && \
     \
     # 6. 配置时区与清理垃圾
     cp /usr/share/zoneinfo/$TZ /etc/localtime && \
