@@ -103,6 +103,27 @@ class OpenAppService
     }
 
     /**
+     * 某个开放平台 appid 的 Google/支付配置（config.php 的 androidapp.apps）。
+     * @return array{name?:string,package_name?:string,google_android_client_id?:string,google_web_client_id?:string,mchid?:string}
+     */
+    public static function googleConfig(string $appid): array
+    {
+        $config = AppService::config()->getArray('androidapp');
+        $apps = is_array($config['apps'] ?? null) ? $config['apps'] : [];
+        return is_array($apps[$appid] ?? null) ? $apps[$appid] : [];
+    }
+
+    /**
+     * Google 基础设施配置（服务账号、代理等）。
+     */
+    public static function googleInfra(): array
+    {
+        $config = AppService::config()->getArray('androidapp');
+        unset($config['apps']);
+        return is_array($config) ? $config : [];
+    }
+
+    /**
      * 是否公众号
      * @return bool
      */

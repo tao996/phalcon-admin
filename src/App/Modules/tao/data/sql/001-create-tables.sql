@@ -306,7 +306,8 @@ INSERT INTO `tao_open_config` (`id`, `name`, `value`, `remark`) VALUES
 (1, 'proxy_origin', '', '内网穿透域名'),
 (2, 'gzh_appid', '', '默认授权公众号 appid'),
 (3, 'web_appid', '', '默认网页授权 appid'),
-(4, 'pay_mchid', '', '默认微信支付商户号 mchid');
+(4, 'pay_mchid', '', '默认微信支付商户号 mchid'),
+(5, 'google_proxy', '', '海外服务代理地址');
 
 -- --------------------------------------------------------
 

@@ -96,6 +96,13 @@ A0/open/
 | **开放平台 App** | `weixin.app/login` | `WechatAppHelper::code2Session()` → `/sns/oauth2/access_token` |
 | 抖音小程序 | `weixin.mini/code2session`（platform=tt） | 抖音 `jscode2session` |
 
+### Google 登录 / 绑定微信 / 通用商品
+
+- `auth/google`：校验 Google ID Token（`GoogleAuthHelper`，经 `google_proxy`）→ 按 gmail 绑定查用户，再按邮箱自动绑定，最后创建 → 复用 App Token
+- `auth/bind-wechat`：已登录用户提交微信 code → 绑定到当前用户；微信 openid/unionid 属于其他用户时报错
+- `goods/list`（`tao.open/goods/list`）：通用商品列表，按 appid 隔离，必须登录
+- 配置在 `config.php` 的 `androidapp`：service_account、google_proxy、google_proxy_password、`apps[appid]`（package_name / Google client ids / mchid）
+
 统一走 `OpenUserService::save($app, $data, $userInfo)` 注册/更新用户，再签发 App Token。
 
 ### 商品与定价（多 App / 多 SKU）

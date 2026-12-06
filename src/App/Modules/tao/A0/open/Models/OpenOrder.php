@@ -65,10 +65,14 @@ class OpenOrder extends BaseTaoModel
 
     public const int  ChannelWepay = 1; // 微信支付
     public const int  ChannelAlipay = 2; // 支付宝
+    public const int  ChannelGooglePlay = 3; // Google Play
+    public const int  ChannelAppleStore = 4; // App Store
 
     public const array MapChannel = [
         self::ChannelWepay => '微信',
-        self::ChannelAlipay => '支付宝'
+        self::ChannelAlipay => '支付宝',
+        self::ChannelGooglePlay => 'Google Play',
+        self::ChannelAppleStore => 'App Store',
     ];
 
     public const int  TradeTypeJsapi = 1;

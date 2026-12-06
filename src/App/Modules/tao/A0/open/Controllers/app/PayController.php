@@ -70,6 +70,88 @@ class PayController extends BaseOpenAppController
     }
 
     /**
+     * Google Play 购买上报：服务端校验订阅并记录订单。
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @body {product_id,purchase_token,order_id?,base_plan_id?}
+     * @throws \Exception
+     */
+    public function googleAction(): array
+    {
+        $this->mustPostMethod();
+        Validate::checkData($this->requestData, [
+            'product_id|商品 ID' => 'required',
+            'purchase_token|购买凭证' => 'required',
+        ]);
+        $appid = $this->getAppid();
+        if (!OpenAppService::kindCompare($appid, 'app')) {
+            throw new BusinessException('appid 不是开放平台移动应用');
+        }
+        $user = $this->loginUser();
+        $product = OpenGoodsService::mustGet(
+            $appid,
+            (string)$this->requestData['product_id']
+        );
+        $purchaseToken = (string)$this->requestData['purchase_token'];
+
+        $verified = TaoAppService::googlePlayHelper()->verifySubscription(
+            $appid,
+            $product['product_id'],
+            $purchaseToken
+        );
+        $transactionId = $verified['order_id'] !== ''
+            ? $verified['order_id']
+            : md5($purchaseToken);
+
+        // 幂等：同一交易号只记录一次
+        $existing = OpenOrder::queryBuilder($this->getDI())
+            ->string('appid', $appid)
+            ->string('transaction_id', $transactionId)
+            ->findFirstModel();
+        if ($existing) {
+            $response = $existing->getResponse();
+            return [
+                'paid' => true,
+                'order_id' => $existing->id,
+                'out_trade_no' => $existing->getOutTradeNo(),
+                'expires_at' => (int)($response['expires_at'] ?? 0),
+            ];
+        }
+
+        $order = new OpenOrder();
+        $order->appid = $appid;
+        $order->channel = OpenOrder::ChannelGooglePlay;
+        $order->trade_type = OpenOrder::TradeTypeApp;
+        $order->user_id = $user->id;
+        $order->amount = $product['amount'];
+        $order->currency = 1;
+        $order->metadata = json_encode([
+            'product_id' => $product['product_id'],
+            'name' => $product['name'],
+            'period' => $product['period'],
+            'description' => $product['description'],
+            'base_plan_id' => (string)($this->requestData['base_plan_id'] ?? ''),
+        ]);
+        $order->status = OpenOrder::StatusSuccess;
+        $order->transaction_id = $transactionId;
+        $order->success_time = time();
+        $order->response = json_encode([
+            'expires_at' => $verified['expires_at'],
+            'state' => $verified['state'],
+        ]);
+        if (!$order->create()) {
+            throw new BusinessException('保存 Google 订单失败');
+        }
+
+        return [
+            'paid' => true,
+            'order_id' => $order->id,
+            'out_trade_no' => $order->getOutTradeNo(),
+            'expires_at' => $verified['expires_at'],
+        ];
+    }
+
+    /**
      * 查询订单支付结果（供 App 支付后主动确认，不能只依赖客户端回调）
      * @method POST
      * @query {appid:开放平台移动应用 appid}
@@ -127,6 +209,8 @@ class PayController extends BaseOpenAppController
                 'rndcode',
                 'amount',
                 'metadata',
+                'response',
+                'channel',
                 'success_time',
                 'transaction_id',
                 'refund_at',
@@ -147,6 +231,11 @@ class PayController extends BaseOpenAppController
             if (!is_array($meta)) {
                 $meta = [];
             }
+            $response = json_decode((string)($row['response'] ?? ''), true);
+            if (!is_array($response)) {
+                $response = [];
+            }
+            $channel = (int)($row['channel'] ?? 0);
             $orders[] = [
                 'out_trade_no' => implode('_', [
                     $row['id'], $row['created_at'], $row['rndcode'],
@@ -156,7 +245,11 @@ class PayController extends BaseOpenAppController
                 'period' => (string)($meta['period'] ?? 'P1M'),
                 'amount' => (int)$row['amount'],
                 'success_time' => (int)$row['success_time'],
+                'expires_at' => (int)($response['expires_at'] ?? 0),
                 'transaction_id' => (string)$row['transaction_id'],
+                'channel' => $channel === OpenOrder::ChannelGooglePlay
+                    ? 'googlePlay'
+                    : ($channel === OpenOrder::ChannelWepay ? 'wechat' : ''),
             ];
         }
         return ['orders' => $orders];

@@ -9,17 +9,20 @@
 
 namespace App\Modules\tao\A0\open\Controllers;
 
-use App\Modules\tao\A0\open\BaseOpenMiniController;
+use App\Modules\tao\A0\open\BaseOpenAppController;
+use App\Modules\tao\A0\open\Service\GoogleBindService;
+use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\Models\SystemUser;
 use App\Modules\tao\Services\UserService;
+use App\Modules\tao\TaoAppService;
 use Phax\Foundation\AppService;
 use Phax\Support\Exception\BusinessException;
 use Phax\Support\Logger;
 use Phax\Support\Validate;
 
-class AuthController extends BaseOpenMiniController
+class AuthController extends BaseOpenAppController
 {
-    protected array|string $openActions = ['puid', 'login'];
+    protected array|string $openActions = ['puid', 'login', 'google', 'bind-wechat'];
 
     /**
      * 使用统一平台登录码，格式 puid.id
@@ -182,6 +185,73 @@ class AuthController extends BaseOpenMiniController
             $this->requestData['password']
         )->toArray();
         return $this->authData($user);
+    }
+
+    /**
+     * Google 原生登录：校验 ID Token，按 Google 绑定/邮箱查找或创建用户。
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @body {id_token:Google Sign-In 返回的 ID Token}
+     * @throws \Exception
+     */
+    public function googleAction(): array
+    {
+        $this->mustPostMethod();
+        Validate::checkData($this->requestData, [
+            'id_token|Google ID Token' => 'required',
+        ]);
+        $appid = $this->getAppid();
+        if (!OpenAppService::kindCompare($appid, 'app')) {
+            throw new BusinessException('appid 不是开放平台移动应用');
+        }
+
+        $profile = TaoAppService::googleAuthHelper()->verifyIdToken(
+            $appid,
+            (string)$this->requestData['id_token']
+        );
+        $user = GoogleBindService::findOrCreateUser($appid, $profile);
+        UserService::activeStatus($user);
+
+        if (IS_DEBUG) {
+            Logger::debug('AuthController.googleAction', [
+                'appid' => $appid,
+                'user_id' => $user->id,
+                'email' => $profile['email'],
+            ]);
+        }
+        return $this->authData($user->toArray());
+    }
+
+    /**
+     * 已登录用户绑定微信。
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @body {code:微信 wxLogin 返回的 code}
+     * @throws \Exception
+     */
+    public function bindWechatAction(): array
+    {
+        $this->mustPostMethod();
+        Validate::checkData($this->requestData, [
+            'code|微信登录凭证' => 'required',
+        ]);
+        $appid = $this->getAppid();
+        if (!OpenAppService::kindCompare($appid, 'app')) {
+            throw new BusinessException('appid 不是开放平台移动应用');
+        }
+        $app = OpenAppService::getWithAppid($appid);
+        $user = $this->loginUser();
+        $data = TaoAppService::wechatAppHelper()->code2Session(
+            $app,
+            (string)$this->requestData['code']
+        );
+        GoogleBindService::bindWechat($app, $data, $user);
+
+        return [
+            'bound' => true,
+            'openid' => $data['openid'],
+            'unionid' => $data['unionid'],
+        ];
     }
 
     /**

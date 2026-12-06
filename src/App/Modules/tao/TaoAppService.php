@@ -3,6 +3,8 @@
 namespace App\Modules\tao;
 
 use App\Modules\tao\A0\open\Helper\ApplicationHelper;
+use App\Modules\tao\A0\open\Helper\GoogleAuthHelper;
+use App\Modules\tao\A0\open\Helper\GooglePlayHelper;
 use App\Modules\tao\A0\open\Helper\MiniAppHelper;
 use App\Modules\tao\A0\open\Helper\OpenUrlHelper;
 use App\Modules\tao\A0\open\Helper\TiktokHelper;
@@ -93,6 +95,20 @@ class TaoAppService
     {
         return AppService::getLazyService('tao.wechatAppHelper', function () {
             return new WechatAppHelper();
+        });
+    }
+
+    public static function googleAuthHelper(): GoogleAuthHelper
+    {
+        return AppService::getLazyService('tao.googleAuthHelper', function () {
+            return new GoogleAuthHelper();
+        });
+    }
+
+    public static function googlePlayHelper(): GooglePlayHelper
+    {
+        return AppService::getLazyService('tao.googlePlayHelper', function () {
+            return new GooglePlayHelper();
         });
     }
 

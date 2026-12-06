@@ -14,6 +14,14 @@
             <div class="hint">默认为当前站点域名，通常用在测试环境中</div>
         </div>
     </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">海外服务代理地址</label>
+        <div class="layui-input-block">
+            <input type="text" name="google_proxy" class="layui-input" placeholder=""
+                   value="<?php echo $vv->pick('google_proxy', '') ?>">
+            <div class="hint">海外服务如 google、facebook 等代理地址</div>
+        </div>
+    </div>
 
     <div class="layui-form-item">
         <label class="layui-form-label">公众号 appid</label>
