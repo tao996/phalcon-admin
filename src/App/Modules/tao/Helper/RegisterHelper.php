@@ -6,13 +6,17 @@ use App\Modules\tao\Services\ConfigService;
 
 class RegisterHelper
 {
-    public array $cache = [];
+    private array $cache = [];
 
     public function __construct()
     {
         $this->cache = ConfigService::groupRows('oauth');
     }
 
+    public function getCacheWith(string $key)
+    {
+        return $this->cache[$key] ?? '';
+    }
 
     public function accountPlaceholder(): string
     {
@@ -32,7 +36,7 @@ class RegisterHelper
      */
     public function supportCnPhone(): bool
     {
-        return ConfigService::activeValue($this->cache['cn_phone']);
+        return ConfigService::activeValue($this->getCacheWith('cn_phone'));
     }
 
     /**
@@ -41,7 +45,7 @@ class RegisterHelper
      */
     public function supportEmail(): bool
     {
-        return ConfigService::activeValue($this->cache['email']);
+        return ConfigService::activeValue($this->getCacheWith('email'));
     }
 
     /**
@@ -50,7 +54,7 @@ class RegisterHelper
      */
     public function supportRegister(): bool
     {
-        return ConfigService::activeValue($this->cache['register']);
+        return ConfigService::activeValue($this->getCacheWith('register'));
     }
 
     /**
@@ -59,7 +63,7 @@ class RegisterHelper
      */
     public function supportGoogle(): bool
     {
-        return ConfigService::activeValue($this->cache['google_oauth']);
+        return ConfigService::activeValue($this->getCacheWith('google_oauth'));
     }
 
     public function googleProvider(): array
@@ -67,8 +71,8 @@ class RegisterHelper
         return [
             'enabled' => $this->supportGoogle(),
             'keys' => [
-                'id' => $this->cache['google_client_id'],
-                'secret' => $this->cache['google_client_secret']
+                'id' => $this->getCacheWith('google_client_id'),
+                'secret' => $this->getCacheWith('google_client_secret')
             ]
         ];
     }
