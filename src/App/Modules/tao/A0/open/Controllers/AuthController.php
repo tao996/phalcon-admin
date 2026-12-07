@@ -22,7 +22,8 @@ use Phax\Support\Validate;
 
 class AuthController extends BaseOpenAppController
 {
-    protected array|string $openActions = ['puid', 'login', 'google', 'bind-wechat'];
+    // 注意：节点名统一为小驼峰（Router::formatNodeName），不能写成 bind-wechat
+    protected array|string $openActions = ['puid', 'login', 'google', 'bindWechat'];
 
     /**
      * 使用统一平台登录码，格式 puid.id

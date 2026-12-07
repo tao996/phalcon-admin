@@ -92,7 +92,7 @@ class GoogleProxyHelper
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
+        // PHP 8.0+ 的 curl_close 无实际作用，PHP 8.5 起已弃用，这里不再调用
 
         if ($raw === false) {
             throw new LogException('Google 代理请求失败', [

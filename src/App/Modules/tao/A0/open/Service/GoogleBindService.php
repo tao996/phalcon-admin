@@ -78,8 +78,9 @@ class GoogleBindService
             ->string('appid', $appid)
             ->string('openid', $openid)
             ->findFirstModel();
-        if ($openidRecord && $openidRecord->user_id > 0
-            && $openidRecord->user_id !== $user->id
+        $userId = (int)$user->id;
+        if ($openidRecord && (int)$openidRecord->user_id > 0
+            && (int)$openidRecord->user_id !== $userId
         ) {
             throw new BusinessException('该微信已绑定其他账号，请更换微信登录');
         }
@@ -88,8 +89,8 @@ class GoogleBindService
             $unionidRecord = OpenUserUnionid::queryBuilder()
                 ->string('unionid', $unionid)
                 ->findFirstModel();
-            if ($unionidRecord && $unionidRecord->user_id > 0
-                && $unionidRecord->user_id !== $user->id
+            if ($unionidRecord && (int)$unionidRecord->user_id > 0
+                && (int)$unionidRecord->user_id !== $userId
             ) {
                 throw new BusinessException('该微信已绑定其他账号，请更换微信登录');
             }
@@ -99,7 +100,7 @@ class GoogleBindService
             ->string('platform', UserBindPlatform::WechatApp)
             ->string('open_id', $openid)
             ->findFirstModel();
-        if ($bind && $bind->user_id > 0 && $bind->user_id !== $user->id) {
+        if ($bind && (int)$bind->user_id > 0 && (int)$bind->user_id !== $userId) {
             throw new BusinessException('该微信已绑定其他账号，请更换微信登录');
         }
 
@@ -109,7 +110,7 @@ class GoogleBindService
             $openidRecord->openid = $openid;
             $openidRecord->platform = (int)($app['platform'] ?? 0);
         }
-        $openidRecord->user_id = $user->id;
+        $openidRecord->user_id = $userId;
         $openidRecord->unionid = $unionid;
         if (!empty($data['nickname'])) {
             $openidRecord->nickname = (string)$data['nickname'];
@@ -134,7 +135,7 @@ class GoogleBindService
                 $unionidRecord->unionid = $unionid;
             }
             $unionidRecord->appid = $appid;
-            $unionidRecord->user_id = $user->id;
+            $unionidRecord->user_id = $userId;
             if (!$unionidRecord->save()) {
                 throw new LogException('绑定微信 unionid 失败', [
                     'errors' => $unionidRecord->getErrors(),
@@ -148,7 +149,7 @@ class GoogleBindService
             $bind->platform = UserBindPlatform::WechatApp;
             $bind->open_id = $openid;
         }
-        $bind->user_id = $user->id;
+        $bind->user_id = $userId;
         $bind->union_id = $unionid;
         $bind->nickname = (string)($data['nickname'] ?? $bind->nickname);
         $bind->avatar = (string)($data['avatar_url'] ?? $bind->avatar);
