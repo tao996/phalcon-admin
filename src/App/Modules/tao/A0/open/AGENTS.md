@@ -115,7 +115,7 @@ A0/open/
 
 - `OpenGoods` / `OpenGoodsService`：一个 `appid` 可配多个 `product_id`，`products(appid)` 只读 `status=1`，`mustGet(appid, product_id)` 用于下单定价；数据量小，**不做缓存**，改价立即生效。
 - 后台 `admin/goods` 维护商品；同 appid 下 `product_id` 不允许重复（在 `beforeModelSave` 校验，软删除记录不参与）。
-- 对 App 的商品列表由 `book/open.vip/products`（`book/Controllers/open/VipController.php`，继承 `BaseOpenAppController`，必须登录）返回；模块需在 `config.php` 的 `modules` 中启用 `book`。
+- 对 App 的商品列表：新客户端统一使用 `tao.open/goods/list`（`GoodsController`，必须登录）；`book/open.vip/products`（`book/Controllers/open/VipController.php`）为旧版客户端兼容保留，确认旧版本归零后可删除并移除 `book` 模块。
 - `app.pay/prepay` 只收 `product_id`，金额与描述由服务端解析，**禁止客户端传 amount**。
 
 ### 微信支付
