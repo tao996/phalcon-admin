@@ -267,6 +267,8 @@ class AuthController extends BaseOpenAppController
             'user_id' => $systemUser->id,
             'nickname' => $systemUser->nickname,
             'avatar_url' => $systemUser->head_img,
+            'wechat_bound' => GoogleBindService::hasWechatBind((int)$systemUser->id),
+            'gmail_bound' => GoogleBindService::hasGmailBind((int)$systemUser->id),
         ];
         $baseInfo['ts'] = $this->tryGetLoginAuth()
             ->getAdapter()->saveUser($systemUser);

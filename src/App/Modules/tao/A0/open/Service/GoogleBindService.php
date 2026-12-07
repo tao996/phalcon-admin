@@ -162,6 +162,36 @@ class GoogleBindService
         }
     }
 
+    /**
+     * 用户是否已绑定微信（App 登录）。
+     */
+    public static function hasWechatBind(int $userId): bool
+    {
+        if ($userId < 1) {
+            return false;
+        }
+        $bind = SystemUserBind::queryBuilder()
+            ->string('platform', UserBindPlatform::WechatApp)
+            ->int('user_id', $userId)
+            ->findFirstModel();
+        return $bind !== null;
+    }
+
+    /**
+     * 用户是否已绑定 Gmail。
+     */
+    public static function hasGmailBind(int $userId): bool
+    {
+        if ($userId < 1) {
+            return false;
+        }
+        $bind = SystemUserBind::queryBuilder()
+            ->string('platform', UserBindPlatform::Gmail)
+            ->int('user_id', $userId)
+            ->findFirstModel();
+        return $bind !== null;
+    }
+
     private static function gmailBind(string $sub): SystemUserBind|null
     {
         return SystemUserBind::queryBuilder()

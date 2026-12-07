@@ -55,6 +55,8 @@ class GoogleAuthControllerTest extends TestCase
             $this->assertNotEmpty($result['ts']);
             $this->assertSame('Google Login', $result['nickname']);
             $this->assertNotEmpty($result['user_id']);
+            $this->assertFalse($result['wechat_bound']);
+            $this->assertTrue($result['gmail_bound']);
         } finally {
             $user = SystemUser::queryBuilder()
                 ->string('email', $email)
