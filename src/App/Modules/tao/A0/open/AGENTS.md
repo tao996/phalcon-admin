@@ -101,7 +101,12 @@ A0/open/
 - `auth/google`：校验 Google ID Token（`GoogleAuthHelper`，经 `google_proxy`）→ 按 gmail 绑定查用户，再按邮箱自动绑定，最后创建 → 复用 App Token
 - `auth/bind-wechat`：已登录用户提交微信 code → 绑定到当前用户；微信 openid/unionid 属于其他用户时报错
 - `goods/list`（`tao.open/goods/list`）：通用商品列表，按 appid 隔离，必须登录
-- 配置在 `config.php` 的 `androidapp`：service_account、google_proxy、google_proxy_password、`apps[appid]`（package_name / Google client ids / mchid）
+- `app.pay/google`：Google Play 订阅校验并写入 `tao_open_order`（channel=3），同时保存 `purchase_token` 供 RTDN 定位
+- `app.pay/google-notify`：Google Play RTDN（Pub/Sub 推送）：
+  - 推送地址：`https://<域名>/api/m/tao.open/app.pay/google-notify?appid=<appid>&token=<rtdn_secret>`
+  - `rtdn_secret` 配在 `config.php` 的 `androidapp.apps[appid]['rtdn_secret']`（或全局 `androidapp.rtdn_secret`）
+  - 续费/恢复/宽限期：重新校验并更新订单 `expires_at`；REVOKED / voidedPurchase：标记退款，恢复购买时跳过；EXPIRED：到期时间置为当前
+  - 配置在 `config.php` 的 `androidapp`：service_account、google_proxy、google_proxy_password、`apps[appid]`（package_name / Google client ids / mchid / rtdn_secret）
 
 统一走 `OpenUserService::save($app, $data, $userInfo)` 注册/更新用户，再签发 App Token。
 

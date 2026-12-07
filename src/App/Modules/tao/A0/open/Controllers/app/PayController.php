@@ -10,6 +10,7 @@ use App\Modules\tao\A0\open\Service\OpenGoodsService;
 use App\Modules\tao\A0\open\Service\OpenOrderService;
 use App\Modules\tao\TaoAppService;
 use Phax\Support\Exception\BusinessException;
+use Phax\Support\Logger;
 use Phax\Support\Validate;
 
 /**
@@ -23,6 +24,11 @@ use Phax\Support\Validate;
 class PayController extends BaseOpenAppController
 {
     protected array|string $openActions = '*';
+
+    /** RTDN subscriptionNotification.notificationType：订阅已撤销（退款） */
+    private const int GoogleNotifyRevoked = 12;
+    /** RTDN subscriptionNotification.notificationType：订阅已过期 */
+    private const int GoogleNotifyExpired = 13;
 
     /**
      * 创建 APP 支付订单，返回客户端调起支付所需参数
@@ -148,6 +154,11 @@ class PayController extends BaseOpenAppController
             ->string('transaction_id', $transactionId)
             ->findFirstModel();
         if ($existing) {
+            // 兼容历史订单：补写购买凭证，供 RTDN 定位
+            if ($existing->purchase_token === '' && $purchaseToken !== '') {
+                $existing->purchase_token = $purchaseToken;
+                $existing->save();
+            }
             $response = $existing->getResponse();
             return [
                 'paid' => true,
@@ -173,6 +184,7 @@ class PayController extends BaseOpenAppController
         ]);
         $order->status = OpenOrder::StatusSuccess;
         $order->transaction_id = $transactionId;
+        $order->purchase_token = $purchaseToken;
         $order->success_time = time();
         $order->response = json_encode([
             'expires_at' => $verified['expires_at'],
@@ -292,6 +304,153 @@ class PayController extends BaseOpenAppController
             ];
         }
         return ['orders' => $orders];
+    }
+
+    /**
+     * Google Play 实时开发者通知（RTDN，经 Cloud Pub/Sub 推送）。
+     *
+     * 配置方式（Play Console -> 获利设置 -> 实时开发者通知）：
+     * 1. 创建 Pub/Sub 主题，编写推送订阅；
+     * 2. 推送地址填：`https://<域名>/api/m/tao.open/app.pay/google-notify?appid=<appid>&token=<rtdn_secret>`
+     * 3. `rtdn_secret` 配置在 config.php 的 `androidapp.apps[appid]['rtdn_secret']`
+     *    （或全局 `androidapp.rtdn_secret`）。
+     *
+     * 处理内容：
+     * - 续费/恢复/宽限期：重新向 Google 校验并更新订单 `expires_at`；
+     * - 撤销/退款（voidedPurchase / REVOKED）：把订单标记为已退款，恢复购买时跳过；
+     * - 过期（EXPIRED）：把 `expires_at` 置为当前时间；
+     * - testNotification：直接返回成功。
+     *
+     * @method POST
+     * @query {appid:开放平台移动应用 appid}
+     * @query {token:RTDN 推送校验密钥}
+     * @body {message:Pub/Sub 消息体，data 为 base64 编码的 JSON}
+     * @return array
+     * @throws \Exception
+     */
+    public function googleNotifyAction(): array
+    {
+        $this->mustPostMethod();
+        $appid = $this->getAppid();
+        $config = OpenAppService::googleConfig($appid);
+        $secret = (string)($config['rtdn_secret'] ?? '');
+        if ($secret === '') {
+            $secret = (string)(OpenAppService::googleInfra()['rtdn_secret'] ?? '');
+        }
+        $token = (string)$this->request->getQuery('token', 'string', '');
+        if ($secret === '' || $token === '' || !hash_equals($secret, $token)) {
+            throw new BusinessException('RTDN 推送校验失败');
+        }
+
+        $rawData = $this->requestData['message']['data'] ?? '';
+        $json = base64_decode((string)$rawData, true);
+        $data = $json === false ? null : json_decode($json, true);
+        if (!is_array($data)) {
+            Logger::warning('Google RTDN 数据格式错误', ['appid' => $appid]);
+            return ['ok' => true];
+        }
+
+        $package = (string)($data['packageName'] ?? '');
+        $expectedPackage = (string)($config['package_name'] ?? '');
+        if ($package !== '' && $expectedPackage !== '' && $package !== $expectedPackage) {
+            Logger::warning('Google RTDN 包名不匹配', [
+                'appid' => $appid,
+                'package' => $package,
+            ]);
+            return ['ok' => true];
+        }
+
+        if (!empty($data['testNotification'])) {
+            Logger::debug('Google RTDN 测试通知', ['appid' => $appid]);
+            return ['ok' => true];
+        }
+
+        if (is_array($data['voidedPurchaseNotification'] ?? null)) {
+            $purchaseToken = (string)($data['voidedPurchaseNotification']['purchaseToken'] ?? '');
+            $order = $this->findGoogleOrder($purchaseToken);
+            if ($order) {
+                $this->markGoogleOrderRefunded($order, 'VOIDED');
+            }
+            return ['ok' => true];
+        }
+
+        $notification = $data['subscriptionNotification'] ?? null;
+        if (!is_array($notification)) {
+            return ['ok' => true];
+        }
+        $purchaseToken = (string)($notification['purchaseToken'] ?? '');
+        $type = (int)($notification['notificationType'] ?? 0);
+        $order = $this->findGoogleOrder($purchaseToken);
+        if (!$order) {
+            Logger::debug('Google RTDN 未找到订单', [
+                'appid' => $appid,
+                'type' => $type,
+            ]);
+            return ['ok' => true];
+        }
+
+        if ($type === self::GoogleNotifyRevoked) {
+            $this->markGoogleOrderRefunded($order, 'REVOKED');
+            return ['ok' => true];
+        }
+        if ($type === self::GoogleNotifyExpired) {
+            $response = $order->getResponse();
+            $response['expires_at'] = time();
+            $response['state'] = 'EXPIRED';
+            $order->response = json_encode($response);
+            $order->save();
+            return ['ok' => true];
+        }
+
+        // 续费 / 恢复 / 宽限期等：以 Google 最新订阅状态为准
+        $metadata = $order->getMetadata();
+        try {
+            $verified = TaoAppService::googlePlayHelper()->verifySubscription(
+                $appid,
+                (string)($metadata['product_id'] ?? ''),
+                $purchaseToken
+            );
+            $order->response = json_encode([
+                'expires_at' => $verified['expires_at'],
+                'state' => $verified['state'],
+            ]);
+            $order->save();
+        } catch (\Exception $e) {
+            // 校验失败时保留旧到期时间，返回 200 避免 Pub/Sub 无限重试
+            Logger::warning('Google RTDN 校验失败', [
+                'order_id' => $order->id,
+                'type' => $type,
+                'error' => $e->getMessage(),
+            ]);
+        }
+        return ['ok' => true];
+    }
+
+    /**
+     * 按购买凭证定位 Google Play 订单。
+     */
+    private function findGoogleOrder(string $purchaseToken): ?OpenOrder
+    {
+        if ($purchaseToken === '') {
+            return null;
+        }
+        return OpenOrder::queryBuilder($this->getDI())
+            ->string('purchase_token', $purchaseToken)
+            ->findFirstModel();
+    }
+
+    /**
+     * 标记订单已撤销/退款，恢复购买时不再发放。
+     */
+    private function markGoogleOrderRefunded(OpenOrder $order, string $state): void
+    {
+        $now = time();
+        $order->refund_at = $now;
+        $order->refund_status = OpenOrder::RefundStatusSuccess;
+        $order->refund_time = $now;
+        $order->refund_amount = $order->amount;
+        $order->response = json_encode(['expires_at' => 0, 'state' => $state]);
+        $order->save();
     }
 
     /**

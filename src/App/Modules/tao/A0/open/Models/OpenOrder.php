@@ -104,6 +104,7 @@ class OpenOrder extends BaseTaoModel
 
 
     public string $transaction_id = '';
+    public string $purchase_token = ''; // Google Play / App Store 购买凭证（RTDN 定位订单）
     public int $success_time = 0;
 
     // 退款相关字段
