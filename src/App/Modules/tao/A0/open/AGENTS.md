@@ -105,8 +105,9 @@ A0/open/
 - `app.pay/google-notify`：Google Play RTDN（Pub/Sub 推送）：
   - 推送地址：`https://<域名>/api/m/tao.open/app.pay/google-notify?appid=<appid>&token=<rtdn_secret>`
   - `rtdn_secret` 配在 `config.php` 的 `androidapp.apps[appid]['rtdn_secret']`（或全局 `androidapp.rtdn_secret`）
+  - 推送鉴权（OIDC）：`rtdn_oidc=true` 时校验 `Authorization: Bearer <JWT>`（Google JWKS 经 `google_proxy` 获取并缓存 1h）；`rtdn_oidc_audience` 填推送地址、`rtdn_oidc_email` 填推送服务账号
   - 续费/恢复/宽限期：重新校验并更新订单 `expires_at`；REVOKED / voidedPurchase：标记退款，恢复购买时跳过；EXPIRED：到期时间置为当前
-  - 配置在 `config.php` 的 `androidapp`：service_account、google_proxy、google_proxy_password、`apps[appid]`（package_name / Google client ids / mchid / rtdn_secret）
+  - 配置在 `config.php` 的 `androidapp`：service_account、google_proxy、google_proxy_password、`apps[appid]`（package_name / Google client ids / mchid / rtdn_secret / rtdn_oidc*）
 
 统一走 `OpenUserService::save($app, $data, $userInfo)` 注册/更新用户，再签发 App Token。
 

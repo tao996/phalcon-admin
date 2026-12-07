@@ -4,14 +4,55 @@ namespace App\Modules\tao\tests\PHPUnit\A0\open\Controllers\app;
 
 use App\Modules\tao\A0\open\Controllers\app\PayController;
 use App\Modules\tao\A0\open\Helper\GooglePlayHelper;
+use App\Modules\tao\A0\open\Helper\GoogleRtdnHelper;
 use App\Modules\tao\A0\open\Models\OpenOrder;
 use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\tests\Helper\MyTestTaoControllerHelper;
+use App\Modules\tao\tests\Helper\RtdnTestKey;
 use Phax\Foundation\AppService;
 use PHPUnit\Framework\TestCase;
 
 class PayControllerTest extends TestCase
 {
+    private string $oidcPrivateKey = '';
+
+    protected function setUp(): void
+    {
+        $this->oidcPrivateKey = RtdnTestKey::PRIVATE_KEY;
+        GoogleRtdnHelper::$certsOverride = [
+            RtdnTestKey::KID => RtdnTestKey::PUBLIC_KEY,
+        ];
+    }
+
+    protected function tearDown(): void
+    {
+        GoogleRtdnHelper::$certsOverride = null;
+    }
+
+    /**
+     * 构造与 config.php 中 RTDN audience/email 一致的 OIDC Token。
+     */
+    private function oidcAuthorization(): string
+    {
+        $config = OpenAppService::googleConfig('wx5cafcf44cbde0db9');
+        $header = ['alg' => 'RS256', 'typ' => 'JWT', 'kid' => RtdnTestKey::KID];
+        $payload = [
+            'iss' => 'https://accounts.google.com',
+            'aud' => (string)($config['rtdn_oidc_audience'] ?? ''),
+            'email' => (string)($config['rtdn_oidc_email'] ?? ''),
+            'exp' => time() + 600,
+            'iat' => time(),
+        ];
+        $encode = static fn(string $value): string => rtrim(
+            strtr(base64_encode($value), '+/', '-_'),
+            '='
+        );
+        $h = $encode(json_encode($header));
+        $p = $encode(json_encode($payload));
+        openssl_sign($h . '.' . $p, $signature, $this->oidcPrivateKey, OPENSSL_ALGO_SHA256);
+        return 'Bearer ' . $h . '.' . $p . '.' . $encode($signature);
+    }
+
     /**
      * @throws \Exception
      */
@@ -189,6 +230,7 @@ class PayControllerTest extends TestCase
         $tc->initialize()
             ->setQueryData(['appid' => 'wx5cafcf44cbde0db9', 'token' => $secret])
             ->setPostMethod();
+        $tc->request->data['getHeaders']['Authorization'] = $this->oidcAuthorization();
         $cc->requestData = ['message' => ['data' => base64_encode(json_encode($data))]];
         $this->assertSame(['ok' => true], $cc->googleNotifyAction());
     }
@@ -233,6 +275,7 @@ class PayControllerTest extends TestCase
             $tc->initialize()
                 ->setQueryData(['appid' => 'wx5cafcf44cbde0db9', 'token' => $secret])
                 ->setPostMethod();
+        $tc->request->data['getHeaders']['Authorization'] = $this->oidcAuthorization();
             $cc->requestData = ['message' => ['data' => base64_encode(json_encode($data))]];
             $this->assertSame(['ok' => true], $cc->googleNotifyAction());
 
@@ -272,6 +315,7 @@ class PayControllerTest extends TestCase
             $tc->initialize()
                 ->setQueryData(['appid' => 'wx5cafcf44cbde0db9', 'token' => $secret])
                 ->setPostMethod();
+        $tc->request->data['getHeaders']['Authorization'] = $this->oidcAuthorization();
             $cc->requestData = ['message' => ['data' => base64_encode(json_encode($data))]];
             $this->assertSame(['ok' => true], $cc->googleNotifyAction());
 
@@ -313,6 +357,7 @@ class PayControllerTest extends TestCase
             $tc->initialize()
                 ->setQueryData(['appid' => 'wx5cafcf44cbde0db9', 'token' => $secret])
                 ->setPostMethod();
+        $tc->request->data['getHeaders']['Authorization'] = $this->oidcAuthorization();
             $cc->requestData = ['message' => ['data' => base64_encode(json_encode($data))]];
             $this->assertSame(['ok' => true], $cc->googleNotifyAction());
 

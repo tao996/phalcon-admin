@@ -3,6 +3,7 @@
 namespace App\Modules\tao\A0\open\Controllers\app;
 
 use App\Modules\tao\A0\open\BaseOpenAppController;
+use App\Modules\tao\A0\open\Helper\GoogleRtdnHelper;
 use App\Modules\tao\A0\open\Logic\WepayOrderLogic;
 use App\Modules\tao\A0\open\Models\OpenOrder;
 use App\Modules\tao\A0\open\Service\OpenAppService;
@@ -340,6 +341,16 @@ class PayController extends BaseOpenAppController
         $token = (string)$this->request->getQuery('token', 'string', '');
         if ($secret === '' || $token === '' || !hash_equals($secret, $token)) {
             throw new BusinessException('RTDN 推送校验失败');
+        }
+        if (!empty($config['rtdn_oidc'])) {
+            GoogleRtdnHelper::verify(
+                (string)$this->request->getHeader('Authorization'),
+                $this->request->getScheme()
+                    . '://' . $this->request->getHttpHost()
+                    . $this->request->getURI(),
+                (string)($config['rtdn_oidc_audience'] ?? ''),
+                (string)($config['rtdn_oidc_email'] ?? '')
+            );
         }
 
         $rawData = $this->requestData['message']['data'] ?? '';
