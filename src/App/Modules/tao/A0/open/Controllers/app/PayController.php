@@ -88,17 +88,56 @@ class PayController extends BaseOpenAppController
             throw new BusinessException('appid 不是开放平台移动应用');
         }
         $user = $this->loginUser();
-        $product = OpenGoodsService::mustGet(
-            $appid,
-            (string)$this->requestData['product_id']
-        );
+        $googleProductId = (string)$this->requestData['product_id'];
+        $basePlanId = (string)($this->requestData['base_plan_id'] ?? '');
         $purchaseToken = (string)$this->requestData['purchase_token'];
+
+        $appConfig = OpenAppService::googleConfig($appid);
+        $playStore = is_array($appConfig['play_store'] ?? null)
+            ? $appConfig['play_store']
+            : [];
+        $planConfig = $playStore[$googleProductId] ?? [];
+        if (is_array($planConfig)) {
+            $allowedPlans = array_is_list($planConfig)
+                ? $planConfig
+                : array_keys($planConfig);
+            if (!empty($allowedPlans) && $basePlanId !== ''
+                && !in_array($basePlanId, $allowedPlans, true)
+            ) {
+                throw new BusinessException('Google Play 基础方案不受支持');
+            }
+        }
+        $period = self::periodFromPlan($basePlanId);
+        if (is_array($planConfig) && !array_is_list($planConfig)
+            && is_array($planConfig[$basePlanId] ?? null)
+            && !empty($planConfig[$basePlanId]['period'])
+        ) {
+            $period = (string)$planConfig[$basePlanId]['period'];
+        }
+
+        // 若 Google 商品 ID 未在 tao_open_goods 中配置，则金额为 0，
+        // 权益以 Google 返回的到期时间为准。
+        $amount = 0;
+        $name = $googleProductId;
+        $description = '';
+        try {
+            $goods = OpenGoodsService::mustGet($appid, $googleProductId);
+            $amount = $goods['amount'];
+            $name = $goods['name'];
+            $description = $goods['description'];
+        } catch (\Exception) {
+            // 忽略：Google 订阅不依赖通用商品价格
+        }
 
         $verified = TaoAppService::googlePlayHelper()->verifySubscription(
             $appid,
-            $product['product_id'],
+            $googleProductId,
             $purchaseToken
         );
+        if (($verified['base_plan_id'] ?? '') !== '') {
+            $basePlanId = (string)$verified['base_plan_id'];
+            $period = self::periodFromPlan($basePlanId) ?: $period;
+        }
         $transactionId = $verified['order_id'] !== ''
             ? $verified['order_id']
             : md5($purchaseToken);
@@ -123,14 +162,14 @@ class PayController extends BaseOpenAppController
         $order->channel = OpenOrder::ChannelGooglePlay;
         $order->trade_type = OpenOrder::TradeTypeApp;
         $order->user_id = $user->id;
-        $order->amount = $product['amount'];
+        $order->amount = $amount;
         $order->currency = 1;
         $order->metadata = json_encode([
-            'product_id' => $product['product_id'],
-            'name' => $product['name'],
-            'period' => $product['period'],
-            'description' => $product['description'],
-            'base_plan_id' => (string)($this->requestData['base_plan_id'] ?? ''),
+            'product_id' => $googleProductId,
+            'name' => $name,
+            'period' => $period,
+            'description' => $description,
+            'base_plan_id' => $basePlanId,
         ]);
         $order->status = OpenOrder::StatusSuccess;
         $order->transaction_id = $transactionId;
@@ -253,6 +292,24 @@ class PayController extends BaseOpenAppController
             ];
         }
         return ['orders' => $orders];
+    }
+
+    /**
+     * 从 Google 基础方案 ID 推断权益周期（plan-7d / plan-1m / plan-1y）。
+     */
+    private static function periodFromPlan(string $basePlanId): string
+    {
+        if (preg_match('/plan-(\d+)([dwmy])/i', $basePlanId, $matches)) {
+            $count = (int)$matches[1];
+            return match (strtolower($matches[2])) {
+                'd' => 'P' . $count . 'D',
+                'm' => 'P' . $count . 'M',
+                'y' => 'P' . $count . 'Y',
+                'w' => 'P' . ($count * 7) . 'D',
+                default => 'P1M',
+            };
+        }
+        return 'P1M';
     }
 
     /**

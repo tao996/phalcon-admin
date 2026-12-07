@@ -17,7 +17,7 @@ class GooglePlayHelper
     /**
      * 校验 Google Play 订阅，返回到期时间与订单号。
      *
-     * @return array{expires_at:int,order_id:string,state:string,raw:array}
+     * @return array{expires_at:int,order_id:string,product_id:string,base_plan_id:string,state:string,raw:array}
      * @throws \Exception
      */
     public function verifySubscription(
@@ -53,14 +53,23 @@ class GooglePlayHelper
         }
 
         $expiresAt = 0;
+        $resolvedProductId = '';
+        $resolvedBasePlanId = '';
         foreach (($data['lineItems'] ?? []) as $item) {
             $expiry = (string)($item['expiryTime'] ?? '');
             if ($expiry !== '') {
                 $expiresAt = max($expiresAt, (int)strtotime($expiry));
             }
+            if ($resolvedProductId === '') {
+                $resolvedProductId = (string)($item['productId'] ?? '');
+                $resolvedBasePlanId = (string)($item['offerDetails']['basePlanId'] ?? '');
+            }
         }
         if ($expiresAt <= 0) {
             throw new BusinessException('Google Play 未返回订阅到期时间');
+        }
+        if ($resolvedProductId !== '' && $resolvedProductId !== $productId) {
+            throw new BusinessException('Google Play 商品与下单商品不一致');
         }
 
         $state = (string)($data['subscriptionState'] ?? '');
@@ -71,6 +80,8 @@ class GooglePlayHelper
         return [
             'expires_at' => $expiresAt,
             'order_id' => (string)($data['latestOrderId'] ?? $data['orderId'] ?? ''),
+            'product_id' => $resolvedProductId !== '' ? $resolvedProductId : $productId,
+            'base_plan_id' => $resolvedBasePlanId,
             'state' => $state,
             'raw' => $data,
         ];
