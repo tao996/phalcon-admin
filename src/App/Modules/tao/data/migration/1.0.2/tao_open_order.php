@@ -22,18 +22,24 @@ class TaoOpenOrderMigration_102 extends Migration
     public function up(): void
     {
         $connection = $this->getConnection();
-        $connection->addColumn('tao_open_order', null, new Column('purchase_token', [
-            'type' => Column::TYPE_VARCHAR,
-            'default' => '',
-            'notNull' => true,
-            'size' => 255,
-            'comment' => 'Google Play 购买凭证 / App Store 凭证',
-            'after' => 'transaction_id',
-        ]));
-        $connection->addIndex('tao_open_order', null, new Index(
-            'idx_purchase_token',
-            ['purchase_token'],
-        ));
+        $table = 'tao_open_order';
+        if (!$connection->columnExists('purchase_token', $table)) {
+            $connection->addColumn($table, null, new Column('purchase_token', [
+                'type' => Column::TYPE_VARCHAR,
+                'default' => '',
+                'notNull' => true,
+                'size' => 255,
+                'comment' => 'Google Play 购买凭证 / App Store 凭证',
+                'after' => 'transaction_id',
+            ]));
+        }
+
+        if (!$connection->indexExists($table, 'idx_purchase_token')) {
+            $connection->addIndex($table, null, new Index(
+                'idx_purchase_token',
+                ['purchase_token']
+            ));
+        }
     }
 
     /**
