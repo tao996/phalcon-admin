@@ -33,7 +33,6 @@ class TaoOpenOrderMigration_102 extends Migration
         $connection->addIndex('tao_open_order', null, new Index(
             'idx_purchase_token',
             ['purchase_token'],
-            'INDEX'
         ));
     }
 
