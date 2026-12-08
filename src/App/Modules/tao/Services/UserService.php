@@ -2,14 +2,13 @@
 
 namespace App\Modules\tao\Services;
 
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use App\Modules\tao\Models\SystemRole;
 use App\Modules\tao\Models\SystemUser;
 use App\Modules\tao\Models\SystemUserBind;
 use Phax\Foundation\AppService;
 use Phax\Support\Exception\BusinessException;
 use Phax\Support\Exception\LogException;
-use Phax\Support\Validate;
 use Phax\Utils\MyAssert;
 
 class UserService

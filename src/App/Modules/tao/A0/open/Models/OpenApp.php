@@ -3,7 +3,7 @@
 namespace App\Modules\tao\A0\open\Models;
 
 use App\Modules\tao\BaseTaoModel;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use Phax\Support\Exception\BusinessException;
 use Phax\Traits\SoftDelete;
 

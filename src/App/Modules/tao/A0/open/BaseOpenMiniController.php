@@ -4,7 +4,7 @@ namespace App\Modules\tao\A0\open;
 
 use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\BaseController;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use Phax\Support\Exception\BusinessException;
 
 /**

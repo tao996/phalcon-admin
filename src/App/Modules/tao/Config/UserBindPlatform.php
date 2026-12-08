@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\tao\Data;
+namespace App\Modules\tao\Config;
 
 /**
  * 第三方平台绑定常量

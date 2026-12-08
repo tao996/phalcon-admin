@@ -2,7 +2,7 @@
 
 namespace App\Modules\tao\A0\open\Helper;
 
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use App\Modules\tao\TaoAppService;
 use Phax\Foundation\AppService;
 use Phax\Support\Exception\BusinessException;

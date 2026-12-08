@@ -17,10 +17,10 @@ $form = $vv->layuiForm();
     ]);
     echo $form->groups([
             $form->select('平台', 'platform',
-                    vtOptions: \App\Modules\tao\Data\UserBindPlatform::MapPlatform,
+                    vtOptions: \App\Modules\tao\Config\UserBindPlatform::MapPlatform,
                     value: $vv->pick('platform', 0), required: true, formItem: false),
             $form->select('类型', 'kind',
-                    vtOptions: \App\Modules\tao\Data\UserBindPlatform::MapAppKinds,
+                    vtOptions: \App\Modules\tao\Config\UserBindPlatform::MapAppKinds,
                     value: $vv->pick('kind', ''), required: true, formItem: false),
     ]);
 

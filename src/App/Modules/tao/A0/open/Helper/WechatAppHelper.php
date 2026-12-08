@@ -3,7 +3,7 @@
 namespace App\Modules\tao\A0\open\Helper;
 
 use App\Modules\tao\A0\open\Service\OpenAppService;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use App\Modules\tao\sdk\SdkHelper;
 use Phax\Support\Exception\BusinessException;
 use Phax\Utils\MyAssert;

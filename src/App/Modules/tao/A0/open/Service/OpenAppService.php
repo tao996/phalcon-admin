@@ -5,7 +5,7 @@ namespace App\Modules\tao\A0\open\Service;
 use App\Modules\tao\A0\open\Helper\Libs\CertSecretHelper;
 use App\Modules\tao\A0\open\Helper\Libs\PayCertHelper;
 use App\Modules\tao\A0\open\Models\OpenApp;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use Phax\Foundation\AppService;
 use Phax\Support\Exception\BusinessException;
 use Phax\Support\Exception\LogException;

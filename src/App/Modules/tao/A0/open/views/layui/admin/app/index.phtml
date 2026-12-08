@@ -11,7 +11,7 @@ $form = $vv->layuiForm();
     <form class="layui-form layui-form-pane form-search" lay-filter="form-search">
         <div class="layui-form-item layui-inline">
             <?php
-            echo $form->select('平台', 'platform', vtOptions: \App\Modules\tao\Data\UserBindPlatform::MapPlatform, formItem: false);
+            echo $form->select('平台', 'platform', vtOptions: \App\Modules\tao\Config\UserBindPlatform::MapPlatform, formItem: false);
             echo $form->status(formItem: false);
             ?>
 
@@ -58,8 +58,8 @@ $vv->layui()->addWindowConfig([])->footer(); ?>
         rsa_public_key: '应用公钥',
         rsa_private_key: '应用私钥'
     };
-    const mapKind = <?php echo json_encode(\App\Modules\tao\Data\UserBindPlatform::MapAppKinds)?>;
-    const mapPlatform = <?php echo json_encode(\App\Modules\tao\Data\UserBindPlatform::MapPlatform) ?>
+    const mapKind = <?php echo json_encode(\App\Modules\tao\Config\UserBindPlatform::MapAppKinds)?>;
+    const mapPlatform = <?php echo json_encode(\App\Modules\tao\Config\UserBindPlatform::MapPlatform) ?>
 
         admin.table.with({url: prefix})
             .render({

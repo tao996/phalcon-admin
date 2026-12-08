@@ -6,7 +6,7 @@ use App\Modules\tao\A0\open\BaseOpenAppController;
 use App\Modules\tao\A0\open\Service\OpenAppService;
 use App\Modules\tao\A0\open\Service\OpenUserService;
 use App\Modules\tao\Config\Config;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use App\Modules\tao\Models\SystemUser;
 use App\Modules\tao\TaoAppService;
 use Phax\Support\Exception\BusinessException;

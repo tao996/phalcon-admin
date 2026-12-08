@@ -4,7 +4,7 @@ namespace App\Modules\tao\A0\open\Service;
 
 use App\Modules\tao\A0\open\Models\OpenUserOpenid;
 use App\Modules\tao\A0\open\Models\OpenUserUnionid;
-use App\Modules\tao\Data\UserBindPlatform;
+use App\Modules\tao\Config\UserBindPlatform;
 use App\Modules\tao\Models\SystemUser;
 use App\Modules\tao\Models\SystemUserBind;
 use App\Modules\tao\Services\UserService;
