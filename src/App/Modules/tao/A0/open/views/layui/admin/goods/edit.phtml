@@ -7,31 +7,32 @@ $form = $vv->layuiForm();
 <form class="layui-form">
     <?php
     echo $form->groups([
-        $form->input('所属应用 appid', 'appid',
-            value: $vv->pick('appid', ''), required: true, formItem: false,
-            placeholder: '如 wx5cafcf44cbde0db9'),
-        $form->input('商品 ID', 'product_id',
-            value: $vv->pick('product_id', ''), required: true, formItem: false,
-            placeholder: '如 vip_monthly，同 appid 内唯一'),
+            $form->input('所属应用 appid', 'appid',
+                    value: $vv->pick('appid', ''), required: true, placeholder: '如 wx5cafcf44cbde0db9',
+                    formItem: false),
+            $form->input('商品 ID', 'product_id',
+                    value: $vv->pick('product_id', ''), required: true, placeholder: '如 plan-1m',
+                    formItem: false),
     ]);
 
     echo $form->groups([
-        $form->input('商品名称', 'name',
-            value: $vv->pick('name', ''), required: true, formItem: false),
-        $form->input('价格（分）', 'amount',
-            value: $vv->pick('amount', 0), required: true, formItem: false),
+            $form->input('商品名称', 'name',
+                    value: $vv->pick('name', ''), required: true, formItem: false),
+            $form->input('价格（分）', 'amount',
+                    value: $vv->pick('amount', 0), required: true, formItem: false),
     ]);
 
     echo $form->groups([
-        $form->select('权益周期', 'period',
-            vtOptions: ['P1M' => '月度', 'P1Y' => '年度'],
-            value: $vv->pick('period', 'P1M'), required: true, formItem: false),
-        $form->input('排序', 'sort', value: $vv->pick('sort', 0), formItem: false),
+            $form->select('权益周期', 'period',
+                    vtOptions: \App\Modules\tao\A0\open\Models\OpenGoods::MAP_PERIOD,
+                    value: $vv->pick('period', 'P1M'), required: true, formItem: false),
+            $form->input('排序', 'sort', value: $vv->pick('sort', 0), formItem: false),
     ]);
 
-    echo $form->input('商品描述（支付下单用）', 'description',
-        value: $vv->pick('description', ''), formItem: false);
-    echo $form->checkbox('上架', 'status', checked: $vv->pickIntBoolean('status'), formItem: false);
+    echo $form->input('商品描述', 'description',
+            value: $vv->pick('description', ''), aux: '支付下单用');
+
+    echo $form->checkbox('是', 'status', checked: $vv->pickIntBoolean('status'), label: '上架');
     echo $form->textarea('备注', 'remark', value: $vv->pick('remark'));
     ?>
 

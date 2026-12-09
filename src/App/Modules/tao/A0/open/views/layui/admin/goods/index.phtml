@@ -11,7 +11,7 @@ $form = $vv->layuiForm();
             <?php
             echo $form->input('appid', 'appid', formItem: false, placeholder: '开放平台应用 appid');
             echo $form->select('状态', 'status',
-                vtOptions: [1 => '上架', 0 => '下架'], formItem: false);
+                    vtOptions: \App\Modules\tao\A0\open\Models\OpenGoods::MAP_STATUS, formItem: false);
             ?>
             <div class="layui-form-item layui-inline">
                 <a class="layui-btn layui-btn-normal layui-btn-sm" lay-submit>搜索</a>
@@ -53,10 +53,12 @@ $form = $vv->layuiForm();
                 },
                 {field: 'period', title: '周期', width: 90},
                 {field: 'description', title: '描述'},
-                {field: 'status', title: '状态', width: 100, templet: admin.table.switch},
+                {field: 'status', title: '状态', width: 100, templet: admin.table.switch, tips: '上架|下架'},
                 {field: 'sort', title: '排序', width: 70, edit: 'text'},
                 {title: '操作', width: 130, toolbar: '#row-action'}
             ]],
             lineStyle: '60px'
-        });
+        }).addPostSwitch()
+        .addRowActions()
+        .addToolbarActions();
 </script>

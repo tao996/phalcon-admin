@@ -26,6 +26,7 @@ class GoodsController extends BaseController
 
     protected function beforeModelAssign($data): array
     {
+        $data = parent::beforeModelAssign($data);
         Validate::checkData($data, [
             'appid|所属应用' => 'required',
             'product_id|商品ID' => 'required',
@@ -35,7 +36,6 @@ class GoodsController extends BaseController
         ]);
         $data['amount'] = (int)$data['amount'];
         $data['sort'] = (int)($data['sort'] ?? 0);
-        $data['status'] = (int)($data['status'] ?? 1);
         return $data;
     }
 

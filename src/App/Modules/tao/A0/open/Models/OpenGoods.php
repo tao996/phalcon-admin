@@ -23,8 +23,28 @@ class OpenGoods extends BaseTaoModel
     public int $amount = 0; // 价格（分）
     public string $period = 'P1M'; // 权益周期：P1M 月 / P1Y 年
     public string $description = ''; // 商品描述（下单时传给微信支付）
-    public int $status = 1; // 1 上架，0 下架
+    public int $status = 1; // 1 上架，2 下架
     public string $remark = '';
+
+    public const string PERIOD_WEEK = 'P7D'; //权益周期：P1D 周 / P1M 月 / P1Y 年
+    public const string PERIOD_MONTH = 'P1M';
+    public const string PERIOD_YEAR = 'P1Y';
+    public const array MAP_PERIOD = [
+        self::PERIOD_WEEK => '1周',
+        self::PERIOD_MONTH => '1月',
+        self::PERIOD_YEAR => '1年',
+    ];
+    public const int STATUS_ACTIVE = 1;
+    public const int STATUS_INACTIVE = 2;
+
+    public const array MAP_STATUS = [
+        self::STATUS_ACTIVE => '上架',
+        self::STATUS_INACTIVE => '下架',
+    ];
+
+    public array $bool2IntColumns = [
+        'status'
+    ];
 
     public array|null $whiteColumns = [
         'appid',

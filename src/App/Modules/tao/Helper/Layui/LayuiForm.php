@@ -402,14 +402,14 @@ JS;
     public function checkbox(string $title, string $name, string $aux = '',
                              bool   $checked = false,
                              bool   $disabled = false,
-                             bool   $formItem = true): string
+                             bool   $formItem = true, string $label = ''): string
     {
         $checkedText = $checked ? ' checked' : '';
         $disabledText = $disabled ? ' disabled' : '';
         if ($aux) {
             $aux = '<span class="layui-form-mid layui-word-aux">' . $aux . '</span>';
         }
-        $content = '<input id="' . $name . '" type="checkbox" name="' . $name . '" lay-text="' . $title . '" ' . $checkedText . $disabledText . '>' . $aux;
+        $content = '<label class="layui-form-label">' . $label . '</label><input id="' . $name . '" type="checkbox" name="' . $name . '" lay-text="' . $title . '" ' . $checkedText . $disabledText . '>' . $aux;
         return $this->wrapFormItem($content, name: $name, formItem: $formItem);
     }
 
