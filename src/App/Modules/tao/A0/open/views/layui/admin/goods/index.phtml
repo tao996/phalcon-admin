@@ -51,7 +51,12 @@ $form = $vv->layuiForm();
                         return (d.amount / 100).toFixed(2) + ' 元';
                     }
                 },
-                {field: 'period', title: '周期', width: 90},
+                {
+                    field: 'period', title: '周期', width: 90, templet: function (d) {
+                        const map = <?php echo json_encode(\App\Modules\tao\A0\open\Models\OpenGoods::MAP_PERIOD, JSON_UNESCAPED_UNICODE); ?>;
+                        return map[d.period] || d.period;
+                    }
+                },
                 {field: 'description', title: '描述'},
                 {field: 'status', title: '状态', width: 100, templet: admin.table.switch, tips: '上架|下架'},
                 {field: 'sort', title: '排序', width: 70, edit: 'text'},

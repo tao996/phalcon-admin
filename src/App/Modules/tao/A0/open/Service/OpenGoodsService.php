@@ -24,8 +24,8 @@ class OpenGoodsService
             throw new BusinessException('appid 不能为空');
         }
         $rows = OpenGoods::find([
-            'conditions' => 'appid = :appid: AND status = 1',
-            'bind' => ['appid' => $appid],
+            'conditions' => 'appid = :appid: AND status = :status:',
+            'bind' => ['appid' => $appid, 'status' => OpenGoods::STATUS_ACTIVE],
             'order' => 'sort DESC, id DESC',
         ]);
 

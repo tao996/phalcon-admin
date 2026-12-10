@@ -2,6 +2,7 @@
 
 namespace App\Modules\tao\tests\PHPUnit\A0\open\Service;
 
+use App\Modules\tao\A0\open\Models\OpenGoods;
 use App\Modules\tao\A0\open\Service\OpenGoodsService;
 use Phax\Support\Exception\BusinessException;
 use PHPUnit\Framework\TestCase;
@@ -26,7 +27,16 @@ class OpenGoodsServiceTest extends TestCase
             $this->assertArrayHasKey('amount', $product);
             $this->assertGreaterThanOrEqual(1, $product['amount']);
             $this->assertNotEmpty($product['description']);
+            $this->assertMatchesRegularExpression('/^P\d+[DMY]$/', $product['period']);
         }
+    }
+
+    public function testPeriodAndStatusConstants()
+    {
+        $this->assertSame('P7D', OpenGoods::PERIOD_WEEK);
+        $this->assertArrayHasKey(OpenGoods::PERIOD_WEEK, OpenGoods::MAP_PERIOD);
+        $this->assertSame(1, OpenGoods::STATUS_ACTIVE);
+        $this->assertSame(2, OpenGoods::STATUS_INACTIVE);
     }
 
     /**

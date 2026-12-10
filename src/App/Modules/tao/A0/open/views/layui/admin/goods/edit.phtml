@@ -32,7 +32,10 @@ $form = $vv->layuiForm();
     echo $form->input('商品描述', 'description',
             value: $vv->pick('description', ''), aux: '支付下单用');
 
-    echo $form->checkbox('是', 'status', checked: $vv->pickIntBoolean('status'), label: '上架');
+    echo $form->select('状态', 'status',
+            vtOptions: \App\Modules\tao\A0\open\Models\OpenGoods::MAP_STATUS,
+            value: $vv->pick('status', \App\Modules\tao\A0\open\Models\OpenGoods::STATUS_ACTIVE),
+            required: true);
     echo $form->textarea('备注', 'remark', value: $vv->pick('remark'));
     ?>
 

@@ -21,12 +21,12 @@ class OpenGoods extends BaseTaoModel
     public string $product_id = ''; // 应用内唯一 SKU 标识
     public string $name = ''; // 商品名称
     public int $amount = 0; // 价格（分）
-    public string $period = 'P1M'; // 权益周期：P1M 月 / P1Y 年
+    public string $period = 'P1M'; // 权益周期：P7D 周 / P1M 月 / P1Y 年
     public string $description = ''; // 商品描述（下单时传给微信支付）
     public int $status = 1; // 1 上架，2 下架
     public string $remark = '';
 
-    public const string PERIOD_WEEK = 'P7D'; //权益周期：P1D 周 / P1M 月 / P1Y 年
+    public const string PERIOD_WEEK = 'P7D'; // 权益周期：P7D 周 / P1M 月 / P1Y 年
     public const string PERIOD_MONTH = 'P1M';
     public const string PERIOD_YEAR = 'P1Y';
     public const array MAP_PERIOD = [
@@ -40,10 +40,6 @@ class OpenGoods extends BaseTaoModel
     public const array MAP_STATUS = [
         self::STATUS_ACTIVE => '上架',
         self::STATUS_INACTIVE => '下架',
-    ];
-
-    public array $bool2IntColumns = [
-        'status'
     ];
 
     public array|null $whiteColumns = [
@@ -72,8 +68,11 @@ class OpenGoods extends BaseTaoModel
         if ($this->amount < 1) {
             throw new BusinessException('商品价格不能小于 1 分');
         }
-        if (empty($this->period)) {
-            throw new BusinessException('权益周期不能为空');
+        if (!preg_match('/^P\d+[DMY]$/', $this->period)) {
+            throw new BusinessException('权益周期格式错误，应为 P<n>D / P<n>M / P<n>Y');
+        }
+        if (!isset(self::MAP_STATUS[$this->status])) {
+            throw new BusinessException('商品状态不正确');
         }
     }
 }
