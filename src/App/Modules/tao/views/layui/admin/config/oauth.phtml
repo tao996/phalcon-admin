@@ -9,47 +9,58 @@ use App\Modules\tao\Services\ConfigService;
 
 <form class="layui-form">
     <h3 class="mb10">注册登录</h3>
+
     <div class="layui-form-item">
         <label class="layui-form-label"></label>
         <div class="layui-input-inline">
             <input type="checkbox" name="register" class="layui-input" value="1" title="允许注册"
-                <?php ConfigService::compare('oauth.register', 'checked'); ?>
+                    <?php ConfigService::compare('oauth.register', 'checked'); ?>
+            >
+        </div>
+        <div class="layui-input-inline">
+            <input type="checkbox" name="email" class="layui-input" value="1" title="邮箱注册"
+                    <?php ConfigService::compare('oauth.email', 'checked'); ?>
             >
         </div>
 
         <div class="layui-input-inline">
-            <input type="checkbox" name="login" class="layui-input" value="1" title="允许普通会员登录"
-                <?php ConfigService::compare('oauth.login', 'checked'); ?>
-            >
-        </div>
-
-        <div class="layui-input-inline">
-            <input type="checkbox" name="code_login" class="layui-input" value="1" title="允许验证码登录"
-                <?php ConfigService::compare('oauth.code_login', 'checked'); ?>
+            <input type="checkbox" name="cn_phone" class="layui-input" value="1" title="+86 手机号注册"
+                    <?php ConfigService::compare('oauth.cn_phone', 'checked'); ?>
             >
         </div>
     </div>
+
     <div class="layui-form-item">
         <label class="layui-form-label"></label>
         <div class="layui-input-inline">
-            <input type="checkbox" name="email" class="layui-input" value="1" title="邮箱注册/登录"
-                <?php ConfigService::compare('oauth.email', 'checked'); ?>
+            <input type="checkbox" name="login" class="layui-input" value="1" title="允许登录"
+                    <?php ConfigService::compare('oauth.login', 'checked'); ?>
             >
         </div>
-
         <div class="layui-input-inline">
-            <input type="checkbox" name="cn_phone" class="layui-input" value="1" title="+86 手机号注册/登录"
-                <?php ConfigService::compare('oauth.cn_phone', 'checked'); ?>
+            <input type="checkbox" name="code_login" class="layui-input" value="1" title="允许密码登录"
+                    <?php ConfigService::compare('oauth.pwd_login', 'checked'); ?>
+            >
+        </div>
+        <div class="layui-input-inline">
+            <input type="checkbox" name="code_login" class="layui-input" value="1" title="允许验证码登录"
+                    <?php ConfigService::compare('oauth.code_login', 'checked'); ?>
+            >
+        </div>
+        <div class="layui-input-inline">
+            <input type="checkbox" name="forget_password" class="layui-input" value="1" title="允许忘记密码"
+                    <?php ConfigService::compare('oauth.forget_password', 'checked'); ?>
             >
         </div>
     </div>
+
 
     <h3 class="mb10">谷歌授权</h3>
     <div class="layui-form-item">
         <label class="layui-form-label">启用</label>
         <div class="layui-input-inline">
             <input type="checkbox" name="google_oauth" class="layui-input" value="1"
-                <?php ConfigService::compare('oauth.google_oauth', 'checked'); ?>
+                    <?php ConfigService::compare('oauth.google_oauth', 'checked'); ?>
             >
         </div>
     </div>
@@ -81,16 +92,8 @@ use App\Modules\tao\Services\ConfigService;
     </div>
 
     <h3 class="mb10">微信授权</h3>
-    <div class="hint">注意：此功能需要安装微信模块支持</div>
-    <div class="layui-form-item">
-        <label class="layui-form-label">企业微信 ID</label>
-        <div class="layui-input-inline">
-            <input type="text" name="wechat_work" class="layui-input"
-                   placeholder="请输入企业微信应用ID"
-                   value="<?php echo ConfigService::getWith('oauth.wechat_work') ?>">
-        </div>
-        <div class="hint">填写 appid 则表示启用</div>
-    </div>
+    <div class="hint">注意：此功能需要安装微信模块支持，填写则表示支持</div>
+
 
     <div class="layui-form-item">
         <label class="layui-form-label">网页应用 appid</label>
@@ -107,6 +110,24 @@ use App\Modules\tao\Services\ConfigService;
             <input type="text" name="wechat_gzh_appid" class="layui-input"
                    placeholder="请输入授权公众号 appid"
                    value="<?php echo ConfigService::getWith('oauth.wechat_gzh_appid') ?>">
+        </div>
+        <div class="hint">填写 appid 则表示启用</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">小程序 ID</label>
+        <div class="layui-input-inline">
+            <input type="text" name="wechat_mini_appid" class="layui-input"
+                   placeholder="请输入小程序 ID"
+                   value="<?php echo ConfigService::getWith('oauth.wechat_mini_appid') ?>">
+        </div>
+        <div class="hint">填写 appid 则表示启用</div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">企业微信 ID</label>
+        <div class="layui-input-inline">
+            <input type="text" name="wechat_work" class="layui-input"
+                   placeholder="请输入企业微信应用ID"
+                   value="<?php echo ConfigService::getWith('oauth.wechat_work') ?>">
         </div>
         <div class="hint">填写 appid 则表示启用</div>
     </div>

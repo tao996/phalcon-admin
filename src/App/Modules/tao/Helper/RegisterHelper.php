@@ -27,6 +27,9 @@ class RegisterHelper
         if ($this->supportEmail()){
             $messages[] = '电子邮箱';
         }
+        if (empty($messages)){
+            return 'IP 不在允许登录范围内';
+        }
         return join('/',$messages);
     }
 

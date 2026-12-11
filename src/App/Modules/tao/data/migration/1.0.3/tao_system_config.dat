@@ -1,0 +1,2 @@
+75,oauth,pwd_login,1,是否支持密码登录,0,0,0
+76,oauth,forget_password,1,是否支持忘记密码,0,0,0

@@ -7,7 +7,6 @@ use App\Modules\tao\Helper\Libs\RBAC;
 use App\Modules\tao\Models\SystemConfig;
 use App\Modules\tao\Services\ConfigService;
 use App\Modules\tao\Services\LogService;
-
 #[RBAC(title: '配置管理')]
 class ConfigController extends BaseController
 {
@@ -40,12 +39,18 @@ class ConfigController extends BaseController
         $model = SystemConfig::getObject();
         // 有提交值的才修改
         $hasChange = false;
-        foreach ($this->request->getPost() as $key => $value) {
-            if (key_exists($key, $configRows) && $configRows[$key] != $value) {
-                $model->updateValue($gname, $key, $value);
+        $reqData = $this->request->getPost();
+
+        foreach ($configRows as $key => $value) {
+            if (!isset($reqData[$key])) {
+                $model->updateValue($gname, $key, '');
+                $hasChange = true;
+            } elseif ($value != $reqData[$key]) {
+                $model->updateValue($gname, $key, $reqData[$key]);
                 $hasChange = true;
             }
         }
+
         if ($hasChange) {
             ConfigService::forceCache();
             LogService::insert($model->tableTitle(), '修改配置');

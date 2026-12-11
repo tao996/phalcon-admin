@@ -358,6 +358,19 @@ class UserService
         return in_array($user->id, AppService::superAdminIds());
     }
 
+    /**
+     * 是否为超级管理员
+     * @param int $userId
+     * @return bool
+     */
+    public static function isSuperAdminId(int $userId): bool
+    {
+        if ($userId < 1) {
+            return false;
+        }
+        return in_array($userId, AppService::superAdminIds());
+    }
+
 
     /**
      * 账号必须是正常状态

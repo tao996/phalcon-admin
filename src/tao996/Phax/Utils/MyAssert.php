@@ -19,6 +19,12 @@ class MyAssert
         return $hosts;
     }
 
+    /**
+     * 验证域名
+     * @param array $urls
+     * @return void
+     * @throws BusinessException
+     */
     public static function hostsValidate(array $urls): void
     {
         if (empty($urls)) {
@@ -34,6 +40,12 @@ class MyAssert
         }
     }
 
+    /**
+     * 验证域名
+     * @param string $url
+     * @return void
+     * @throws BusinessException
+     */
     public static function hostValidate(string $url): void
     {
         if (empty($url)) {
@@ -70,7 +82,7 @@ class MyAssert
         }
     }
 
-    public static function isPhone(string $phone): bool
+    public static function isPhone(string $phone, bool $cn = true): bool
     {
         if (!empty($phone)) {
             return MobileCnValidation::match($phone);
@@ -82,7 +94,7 @@ class MyAssert
      * 是否为真值
      * @param array $data
      * @param string $key
-     * @param bool $strict 是否严格类型，只接受 true/false
+     * @param bool $strict 是否严格类型，只接受 true/false, 非严格模式下 'on', 'true', 't', 'ok', '1' 都返回 true
      * @return bool
      */
     public static function isTrueWith(array $data, string $key, bool $strict = false): bool
@@ -91,6 +103,12 @@ class MyAssert
         return self::isTrue($v, $strict);
     }
 
+    /**
+     * 判断是否为真值
+     * @param $v
+     * @param bool $strict 是否严格类型，只接受 true/false, 非严格模式下 'on', 'true', 't', 'ok', '1' 都返回 true
+     * @return bool
+     */
     public static function isTrue($v, bool $strict = false): bool
     {
         if ($v) {
@@ -105,6 +123,12 @@ class MyAssert
         return false;
     }
 
+    /**
+     * @param array $data
+     * @param string $key
+     * @param bool $strict 是否严格类型，只接受 true/false，非严格模式下 'on', 'true', 't', 'ok', '1' 都返回 true
+     * @return bool
+     */
     public static function isBoolWith(array $data, string $key, bool $strict = false): bool
     {
         $v = $data[$key] ?? false;
@@ -114,7 +138,7 @@ class MyAssert
     /**
      * 判断是否为布尔值
      * @param mixed $v 待判断的值
-     * @param bool $strict 是否为严格类型，只接受 true/false
+     * @param bool $strict 是否为严格类型，只接受 true/false, 非严格模式下 'on', 'true', 't', 'ok', '1' 都返回 true
      * @return bool
      */
     public static function isBool(mixed $v, bool $strict = false): bool

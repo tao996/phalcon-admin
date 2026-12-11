@@ -94,15 +94,21 @@ $vv->addHeaderFile(__DIR__ . '/auth.css', local: true);
         </div>
 
         <div class="layui-row link">
-            <div class="layui-col-xs4">
-                <a href="javascript:;" lay-on="signup">注册帐号</a>
-            </div>
-            <div class="layui-col-xs4" style="text-align: center">
-                <a href="javascript:;" lay-on="forgot">忘记密码？</a>
-            </div>
-            <div class="layui-col-xs4" style="text-align: right">
-                <a href="javascript:;" lay-on="signin">验证码登录</a>
-            </div>
+            <?php if (\App\Modules\tao\Helper\OauthConfigHelper::canRegister()) { ?>
+                <div class="layui-col-xs4">
+                    <a href="javascript:;" lay-on="signup">注册帐号</a>
+                </div>
+            <?php } ?>
+            <?php if (\App\Modules\tao\Helper\OauthConfigHelper::canForgetPassword()) { ?>
+                <div class="layui-col-xs4" style="text-align: center">
+                    <a href="javascript:;" lay-on="forgot">忘记密码？</a>
+                </div>
+            <?php } ?>
+            <?php if (\App\Modules\tao\Helper\OauthConfigHelper::canCodeLogin()) { ?>
+                <div class="layui-col-xs4" style="text-align: right">
+                    <a href="javascript:;" lay-on="signin">验证码登录</a>
+                </div>
+            <?php } ?>
         </div>
         <?php
         include __DIR__ . '/quickLogin.phtml' ?>

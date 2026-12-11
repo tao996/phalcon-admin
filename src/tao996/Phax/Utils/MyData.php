@@ -295,4 +295,81 @@ class MyData
         return $mapData[$key] ?? $def;
     }
 
+    /**
+     * 查询数组中满足条件的索引
+     * @param array $rows
+     * @param callable(mixed $value, int|string $key):bool $predicate
+     * @param bool $must 如果没有找到，则异常
+     * @return int|string|false
+     * @throws \Exception
+     */
+    public static function indexOf(array $rows, callable $predicate, bool $must = false): int|string|false
+    {
+        foreach ($rows as $key => $value) {
+            if (call_user_func($predicate, $value, $key) === true) {
+                return $key;
+            }
+        }
+        if ($must) {
+            throw new \Exception('could not found index in rows');
+        }
+        return false;
+    }
+
+    /**
+     * @deprecated  查询数组中满足条件的第一个元素（使用 array_find 代替）
+     * @param array $rows
+      * @param callable $predicate 回调函数，返回布尔值
+     * @return mixed|null
+     */
+    public static function firstOrNull(array $rows, callable $predicate): mixed
+    {
+        return array_find($rows, fn($item) => call_user_func($predicate, $item) === true);
+    }
+
+
+    /**
+     * 交换数组的元素
+     * @param array $rows
+     * @param int $key1
+     * @param int $key2
+     * @return array
+     * @throws \Exception
+     */
+    public static function swap(array &$rows, int $key1, int $key2): array
+    {
+        if (!isset($rows[$key1]) || !isset($rows[$key2])) {
+            throw new \Exception('key out of range');
+        }
+        if ($key1 == $key2) {
+            return $rows;
+        }
+        $temp = $rows[$key1];
+        $rows[$key1] = $rows[$key2];
+        $rows[$key2] = $temp;
+        return $rows;
+    }
+
+
+    /**
+     * 将字符串转为数组
+     * @param string $data
+     * @return array
+     */
+    public static function jsonDecode(string $data): array
+    {
+        return empty($data) ? [] : json_decode($data, true);
+    }
+
+    /**
+     * 获取布尔值的整数表示（MyAssert::isBoolWith）
+     * @param array $rows
+     * @param string $key
+     * @param bool $strict 是否严格模式，非严格模型下 'on', 'true', 't', 'ok', '1' 都被视为 true
+     * @return int
+     */
+    public static function getBoolInt(array &$rows, string $key, bool $strict = false): int
+    {
+        return (int)MyAssert::isBoolWith($rows, $key, $strict);
+    }
 }

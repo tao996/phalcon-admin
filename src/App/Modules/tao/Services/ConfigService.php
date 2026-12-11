@@ -119,6 +119,12 @@ class ConfigService
         return $data[$path] ?? $default;
     }
 
+    public static function getBoolWith(string $path): bool
+    {
+        $v = self::getWith($path);
+        return $v === 1 || $v === '1' || $v === true;
+    }
+
 
     /**
      * 查询配置分组名称

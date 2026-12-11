@@ -3,6 +3,7 @@
 namespace App\Modules\tao\Controllers;
 
 use App\Modules\tao\BaseController;
+use App\Modules\tao\Helper\OauthConfigHelper;
 use App\Modules\tao\Models\SystemUser;
 use App\Modules\tao\Services\SmsCodeService;
 use App\Modules\tao\Services\UserService;
@@ -50,6 +51,16 @@ class AuthController extends BaseController
 
             if (!$user) {
                 $user = UserService::loginWithPassword($data['account'], $data['password']);
+                // 禁用登录时，只允许超级管理员登录
+                if (!UserService::isSuperAdminId($user->id)) {
+                    // 检查是否允许登录
+                    if (!OauthConfigHelper::canLogin()) {
+                        throw new BusinessException('您的 IP 不在可登录范围内');
+                    }
+                    if (!OauthConfigHelper::canPwdLogin()) {
+                        throw new BusinessException('当前时间不允许密码登录');
+                    }
+                }
             }
 
             $authResp = TaoAppService::loginAuthHelper()->getAdapter()->saveUser($user);
@@ -65,6 +76,12 @@ class AuthController extends BaseController
      */
     public function signinAction()
     {
+        if (!OauthConfigHelper::canLogin()) {
+            throw new BusinessException('当前时间不允许登录');
+        }
+        if (!OauthConfigHelper::canCodeLogin()) {
+            throw new BusinessException('当前时间不允许验证码登录');
+        }
         if ($this->request->isPost()) {
             $data = $this->request->getPost();
             MyAssert::mustHasSet($data, ['account', 'vercode']);
@@ -96,6 +113,13 @@ class AuthController extends BaseController
      */
     public function signinCodeAction()
     {
+        if (!OauthConfigHelper::canLogin()) {
+            throw new BusinessException('当前时间不允许登录');
+        }
+        if (!OauthConfigHelper::canCodeLogin()) {
+            throw new BusinessException('当前时间不允许验证码登录');
+        }
+
         $this->mustPostMethod();
         $data = $this->request->getPost();
         MyAssert::mustHasSet($data, ['captcha', 'account']);
@@ -126,11 +150,20 @@ class AuthController extends BaseController
      */
     public function signupAction()
     {
+        if (!OauthConfigHelper::canRegister()) {
+            throw new BusinessException('当前时间不允许注册');
+        }
         if ($this->request->isPost()) {
             $data = $this->request->getPost();
             MyAssert::mustHasSet($data, ['account', 'vercode', 'password']);
 
             UserService::mustAccountString($data['account']);
+            if (!OauthConfigHelper::canEmail() && MyAssert::isEmail($data['account'])) {
+                throw new BusinessException('当前时间不允许注册邮箱');
+            }
+            if (!OauthConfigHelper::canPhone() && MyAssert::isPhone($data['account'])) {
+                throw new BusinessException('当前时间不允许注册手机');
+            }
             UserService::mustCanRegister($data['account']);
             $code = SmsCodeService::checkRegisterCode($data['account'], $data['vercode']);
 
@@ -160,11 +193,20 @@ class AuthController extends BaseController
      */
     public function signupCodeAction()
     {
+        if (!OauthConfigHelper::canRegister()) {
+            throw new BusinessException('当前时间不允许注册');
+        }
         $this->mustPostMethod();
         $data = $this->request->getPost();
         MyAssert::mustHasSet($data, ['captcha', 'account']);
 
         UserService::mustAccountString($data['account']);
+        if (!OauthConfigHelper::canEmail() && MyAssert::isEmail($data['account'])) {
+            throw new BusinessException('当前时间不允许注册邮箱');
+        }
+        if (!OauthConfigHelper::canPhone() && MyAssert::isPhone($data['account'])) {
+            throw new BusinessException('当前时间不允许注册手机');
+        }
         TaoAppService::captchaHelper()->compare($data['captcha']);
 
         // TODO : ip 地址检查注册
@@ -192,6 +234,9 @@ class AuthController extends BaseController
      */
     public function forgotAction()
     {
+        if (!OauthConfigHelper::canForgetPassword()) {
+            throw new BusinessException('当前时间不允许重置密码');
+        }
         if ($this->request->isPost()) {
             $data = $this->request->getPost();
             MyAssert::mustHasSet($data, ['account', 'captcha']);
@@ -211,6 +256,9 @@ class AuthController extends BaseController
      */
     public function passwordAction()
     {
+        if (!OauthConfigHelper::canForgetPassword()) {
+            throw new BusinessException('当前时间不允许重置密码');
+        }
         $data = $this->request->getQuery();
         MyAssert::mustHasSet($data, ['type', 'sign', 'id']);
         if ('forgot' != $data['type']) {
